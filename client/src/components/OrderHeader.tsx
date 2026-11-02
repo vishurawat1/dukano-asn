@@ -9,16 +9,19 @@ import {
   Package, 
   Clock, 
   Calendar,
-  UserCheck
+  UserCheck,
+  XCircle,
+  AlertTriangle
 } from 'lucide-react';
 import { Order, OrderStatus } from '../types';
 
 interface OrderHeaderProps {
   order: Order;
   onBack: () => void;
+  onRequestCancel?: () => void;
 }
 
-export const OrderHeader: React.FC<OrderHeaderProps> = ({ order, onBack }) => {
+export const OrderHeader: React.FC<OrderHeaderProps> = ({ order, onBack, onRequestCancel }) => {
   const [copied, setCopied] = useState(false);
 
   const copyOrderId = () => {
@@ -64,6 +67,13 @@ export const OrderHeader: React.FC<OrderHeaderProps> = ({ order, onBack }) => {
           icon: Clock,
           pulse: true,
         };
+      case 'cancelled':
+        return {
+          label: 'Cancelled',
+          container: 'bg-rose-50 text-rose-800 border-rose-300 ring-2 ring-rose-500/10',
+          icon: XCircle,
+          pulse: false,
+        };
       default:
         return {
           label: status,
@@ -88,6 +98,8 @@ export const OrderHeader: React.FC<OrderHeaderProps> = ({ order, onBack }) => {
     hour12: true,
   });
 
+  const canCancel = order.status === 'pending' || order.status === 'confirmed';
+
   return (
     <div className="bg-white rounded-3xl border border-slate-200 shadow-sm p-6 sm:p-8 space-y-6">
       {/* Top action row */}
@@ -102,6 +114,17 @@ export const OrderHeader: React.FC<OrderHeaderProps> = ({ order, onBack }) => {
         </button>
 
         <div className="flex items-center gap-2">
+          {canCancel && onRequestCancel && (
+            <button
+              type="button"
+              onClick={onRequestCancel}
+              className="inline-flex items-center gap-1 text-xs font-semibold text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 px-3 py-1.5 rounded-xl transition cursor-pointer"
+            >
+              <AlertTriangle className="w-3.5 h-3.5" />
+              <span>Cancel Order</span>
+            </button>
+          )}
+
           <button
             type="button"
             onClick={() => window.print()}

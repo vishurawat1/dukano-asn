@@ -62,6 +62,17 @@ export interface CustomerDetails {
   address: ShippingAddress;
 }
 
+export interface CourierDriver {
+  name: string;
+  phone: string;
+  photoUrl: string;
+  vehicle: string;
+  plate: string;
+  rating: number;
+  stopsAway?: number;
+  currentLocationName?: string;
+}
+
 export interface DeliveryInfo {
   carrier: string;
   trackingNumber?: string;
@@ -69,6 +80,8 @@ export interface DeliveryInfo {
   estimatedDelivery: string;
   actualDelivery?: string;
   shippingMethod: string;
+  driver?: CourierDriver;
+  deliveryInstructions?: string;
 }
 
 export interface PaymentDetails {
@@ -96,6 +109,26 @@ export interface LookupRequest {
   orderId: string;
   verificationValue: string; // phone, email, or zip
   verificationType?: 'email' | 'phone' | 'postalCode' | 'auto';
+}
+
+export interface CreateOrderRequest {
+  customerName: string;
+  customerEmail: string;
+  customerPhone: string;
+  street: string;
+  city: string;
+  state: string;
+  postalCode: string;
+  country?: string;
+  items: Array<{
+    name: string;
+    quantity: number;
+    unitPrice: number;
+    imageUrl?: string;
+    variant?: string;
+  }>;
+  initialStatus?: OrderStatus;
+  carrier?: string;
 }
 
 export interface ApiResponse<T = any> {

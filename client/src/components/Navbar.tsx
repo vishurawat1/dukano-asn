@@ -1,13 +1,19 @@
 import React from 'react';
-import { Package, ShieldCheck, HelpCircle, RefreshCw } from 'lucide-react';
+import { Package, ShieldCheck, HelpCircle, RefreshCw, PlusCircle } from 'lucide-react';
 
 interface NavbarProps {
   onReset: () => void;
   onOpenHelp: () => void;
+  onOpenCreateModal: () => void;
   hasActiveOrder: boolean;
 }
 
-export const Navbar: React.FC<NavbarProps> = ({ onReset, onOpenHelp, hasActiveOrder }) => {
+export const Navbar: React.FC<NavbarProps> = ({
+  onReset,
+  onOpenHelp,
+  onOpenCreateModal,
+  hasActiveOrder,
+}) => {
   return (
     <header className="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200 transition-all">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
@@ -33,8 +39,17 @@ export const Navbar: React.FC<NavbarProps> = ({ onReset, onOpenHelp, hasActiveOr
         </div>
 
         {/* Right Actions */}
-        <div className="flex items-center gap-2 sm:gap-3">
-          <div className="hidden md:flex items-center gap-1.5 text-xs text-slate-500 bg-slate-100/80 px-2.5 py-1.5 rounded-lg border border-slate-200/60">
+        <div className="flex items-center gap-2 sm:gap-2.5">
+          <button
+            type="button"
+            onClick={onOpenCreateModal}
+            className="inline-flex items-center gap-1.5 text-xs font-bold px-3 py-1.5 rounded-xl bg-brand-500 hover:bg-brand-600 text-slate-950 transition cursor-pointer shadow-sm shadow-brand-500/20"
+          >
+            <PlusCircle className="w-3.5 h-3.5 text-slate-950" />
+            <span>+ Create Custom Order</span>
+          </button>
+
+          <div className="hidden lg:flex items-center gap-1.5 text-xs text-slate-500 bg-slate-100/80 px-2.5 py-1.5 rounded-lg border border-slate-200/60">
             <ShieldCheck className="w-4 h-4 text-emerald-600" />
             <span>Secure 256-bit Verification</span>
           </div>
@@ -55,7 +70,7 @@ export const Navbar: React.FC<NavbarProps> = ({ onReset, onOpenHelp, hasActiveOr
             className="inline-flex items-center gap-1.5 text-xs font-medium px-3 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition"
           >
             <HelpCircle className="w-4 h-4 text-slate-400" />
-            <span>Need Help?</span>
+            <span className="hidden sm:inline">Need Help?</span>
           </button>
         </div>
       </div>

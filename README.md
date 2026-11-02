@@ -1,35 +1,42 @@
 # Dukanoo | Customer Order Tracking & Integration Platform
 
-A production-grade, mobile-first customer order tracking interface built with **React.js**, **Node.js**, **Express.js**, and **PostgreSQL**.
+A production-grade, real-time customer order tracking interface built with **React.js**, **Node.js**, **Express.js**, and **PostgreSQL**.
 
-Allows customers to track demo orders through each fulfillment milestone in real time, inspect item details, view pricing breakdowns, and test error-handling scenarios.
+Allows customers to track orders through every milestone in real time, inspect package items, view pricing breakdowns, interact with a live GPS delivery route map, edit courier instructions, simulate milestone progression, and create custom orders on the fly.
 
 ---
 
 ## 📸 Screenshots Showcase
 
-### 1. Mobile-First Order Lookup
-Clean, mobile-optimized order lookup screen with verification tabs (Email, Phone, ZIP), quick 1-click demo order cards, and QA error state triggers:
+### 1. Real-Time Order Timeline & Live Simulation Hub (Desktop View)
+Full milestone progression through **Pending → Confirmed → Preparing → Dispatched → Delivered**, with the interactive **Live Simulation Engine** (SSE real-time sync, 1-click milestone advancement, auto-play progression, and stage switcher):
+
+![Delivered Order Timeline](screenshots/07-dynamic-live-simulation-delivered.png)
+
+---
+
+### 2. Live GPS Courier Route Tracker & Real-Time Driver Info
+Interactive dark-mode route map showing animated courier vehicle in transit, driver details (photo, vehicle, plate, 4.96 rating), live ETA countdown, simulated driver call/message modals, and real-time editable courier instructions:
+
+![Live Route Tracker](screenshots/03-order-timeline-dispatched-mobile.png)
+
+---
+
+### 3. Mobile-First Order Lookup Screen
+Clean, mobile-optimized lookup interface with verification tabs (Email, Phone, ZIP), quick 1-click demo order cards, and QA error state triggers:
 
 ![Order Lookup Screen](screenshots/01-order-lookup-mobile.png)
 
 ---
 
-### 2. Delivered Order Timeline (Desktop View)
-Full milestone progression through **Pending → Confirmed → Preparing → Dispatched → Delivered**, displaying completed stages with green checkmarks, ordered items, pricing summary, and courier tracking:
+### 4. Dynamic Custom Order Creator
+Create custom orders on the fly with custom customer names, addresses, items, and starting statuses to test the tracking engine in real-time:
 
-![Delivered Order Timeline](screenshots/02-order-timeline-delivered-desktop.png)
-
----
-
-### 3. Dispatched / In-Transit Order (Mobile View)
-Mobile viewport showing the pulsing active stage beacon on **Dispatched & In Transit**, upcoming milestones, courier details, and the live carrier/warehouse event log:
-
-![Dispatched Order Mobile](screenshots/03-order-timeline-dispatched-mobile.png)
+![Custom Order Modal](screenshots/08-create-custom-order-modal.png)
 
 ---
 
-### 4. Comprehensive Error Handling States
+### 5. Comprehensive Error Handling States
 
 | HTTP 404: Order Not Found | HTTP 403: Verification Mismatch | HTTP 500: System Error & Retry |
 | :---: | :---: | :---: |
@@ -38,41 +45,42 @@ Mobile viewport showing the pulsing active stage beacon on **Dispatched & In Tra
 
 ---
 
-## 🎯 Key Features
+## ⚡ Dynamic Capabilities & Key Features
 
-1. **Order Lookup & Security Verification**:
-   - Two-factor lookup combining **Order ID** (`ORD-XXXX-XXX`) and a verification method (**Email**, **Phone**, or **ZIP code**) to prevent unauthorized order enumeration.
-   - 1-click **Instant Demo Order Selectors** representing each fulfillment stage.
-   - Built-in QA buttons to test `404 Not Found`, `403 Bad Verification`, and `500 Server Error`.
+1. **Live Progression Simulation Hub**:
+   - **Advance Next Milestone**: 1-click button to progress orders through `pending` ➔ `confirmed` ➔ `preparing` ➔ `dispatched` ➔ `delivered`.
+   - **Auto-Play Progression**: Hands-free mode that advances the order through its lifecycle every 5 seconds with an animated countdown ring.
+   - **Direct Stage Jump**: Jump immediately to any milestone to test specific UI states.
+   - **Reset Demo**: Restores baseline order state instantly.
 
-2. **Progression Order Timeline**:
-   - Stepper visualizing all stages: `Pending` ➔ `Confirmed` ➔ `Preparing` ➔ `Dispatched` ➔ `Delivered`.
-   - Distinct visual states:
-     - **Completed**: Solid emerald badge, checkmark icon, exact completion timestamp.
-     - **Current**: Pulsing beacon ring, vibrant highlight badge, animated live indicator.
-     - **Upcoming**: Muted outline, dashed line, estimated target date.
-   - Expandable **Live Carrier & Warehouse Activity Log** with chronological scan events.
+2. **Server-Sent Events (SSE) Live Synchronization**:
+   - Native SSE endpoint (`GET /api/orders/:orderId/stream`) keeps client state synchronized in real-time.
+   - Stage changes, courier dispatches, and delivery note updates broadcast instantly across clients without manual page refresh.
+   - Subtle animated toast alerts notify the customer whenever an order state updates.
 
-3. **Complete Order & Package Details**:
-   - Order ID with quick copy-to-clipboard button and tooltip confirmation.
-   - Itemized product list with high-res thumbnails, SKU badges, quantities, unit prices, and line totals.
-   - Financial breakdown: Subtotal, shipping fee, promotional discounts (`WELCOME10`), taxes, and grand total.
-   - Courier information: Carrier name, tracking number with link, delivery address, and notes.
+3. **Interactive Courier GPS Route Tracker**:
+   - Visual SVG map showing origin warehouse, delivery route, customer destination pin, and animated vehicle beacon.
+   - Courier driver card with driver photo, name, rating, vehicle model, and license plate.
+   - Interactive simulated "Call Driver" and "Message Driver" modals.
 
-4. **API Integration & Resilience**:
-   - Centralized API service with typed error classes (`AppApiError`).
-   - Handles `Loading` (skeleton shimmer layout), `Empty`, `Invalid Input` (Zod validation), and `Server Error` with retry capability.
-   - URL synchronization (`?orderId=...&verify=...`) for bookmarkable and shareable order links.
+4. **Dynamic Delivery Instructions**:
+   - Real-time customer delivery instructions editor (`PATCH /api/orders/:orderId/instructions`) with quick suggestions (*"Gate code #4012"*, *"Leave with concierge"*) that save directly to PostgreSQL.
 
-5. **Dual Database Architecture**:
-   - Production PostgreSQL database with schema migrations, relational tables, and indexes.
-   - Built-in zero-config fallback to an in-memory repository if PostgreSQL is not active, guaranteeing zero setup friction on any machine.
+5. **Dynamic Order Creation & Cancellation**:
+   - **+ Create Custom Order**: Modal allowing reviewers to generate custom orders with custom items and addresses (`POST /api/orders`) and track them immediately.
+   - **Cancel Order**: Cancel orders in `pending` or `confirmed` status with a reason selector and automatic refund confirmation (`POST /api/orders/:orderId/cancel`).
+
+6. **Two-Factor Lookup & Security Verification**:
+   - Requires **Order ID** (`ORD-XXXX-XXX`) + verification credential (**Email**, **Phone**, or **ZIP code**) to prevent order enumeration.
+   - Rate limited with `express-rate-limit` (100 requests per 15 min per IP).
+
+7. **Dual Database Architecture (PostgreSQL + In-Memory Fallback)**:
+   - Relational PostgreSQL schema with foreign keys, JSONB columns, and indexes.
+   - Seamless fallback to an in-memory repository if PostgreSQL is not active, guaranteeing zero setup friction on any machine.
 
 ---
 
 ## 🧪 Demo Orders for Reviewers
-
-You can test the application using any of the seeded demo orders below:
 
 | Order ID | Stage Status | Customer Name | Verification Email | Verification Phone | Order Total | Highlights |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
@@ -135,111 +143,25 @@ docker compose up --build
 
 ### Base URL: `/api`
 
-### 1. Look Up Order
-* **Endpoint**: `POST /api/orders/lookup`
-* **Description**: Verifies customer credentials and retrieves full order details, timeline, items, and carrier info.
-* **Request Body**:
-```json
-{
-  "orderId": "ORD-7821-DEL",
-  "verificationValue": "sarah.jenkins@example.com",
-  "verificationType": "auto"
-}
-```
-* **Success Response (`200 OK`)**:
-```json
-{
-  "success": true,
-  "data": {
-    "id": "ORD-7821-DEL",
-    "orderNumber": 7821,
-    "orderDate": "2026-10-28T10:14:00.000Z",
-    "status": "delivered",
-    "customer": {
-      "name": "Sarah Jenkins",
-      "email": "sarah.jenkins@example.com",
-      "phone": "+1 (555) 234-5678",
-      "address": {
-        "street": "452 King Street, Apt 3B",
-        "city": "San Francisco",
-        "state": "CA",
-        "postalCode": "94107",
-        "country": "United States"
-      }
-    },
-    "items": [
-      {
-        "id": "item-101",
-        "name": "Dukanoo Artisan Leather Backpack",
-        "sku": "DKN-BP-001-BLK",
-        "quantity": 1,
-        "unitPrice": 189.0,
-        "totalPrice": 189.0,
-        "imageUrl": "https://images.unsplash.com/...",
-        "variant": "Full Grain Black"
-      }
-    ],
-    "pricing": {
-      "subtotal": 280.0,
-      "shipping": 0.0,
-      "tax": 23.8,
-      "discount": 28.0,
-      "discountCode": "WELCOME10",
-      "total": 275.8,
-      "currency": "USD"
-    },
-    "timeline": [
-      {
-        "stage": "pending",
-        "label": "Order Placed",
-        "status": "completed",
-        "timestamp": "2026-10-28T10:14:00.000Z"
-      },
-      {
-        "stage": "delivered",
-        "label": "Delivered",
-        "status": "completed",
-        "timestamp": "2026-10-31T14:22:00.000Z"
-      }
-    ]
-  }
-}
-```
-
-* **Error Responses**:
-  - `400 Bad Request` (`VALIDATION_ERROR`): Missing required fields or invalid format.
-  - `403 Forbidden` (`VERIFICATION_FAILED`): Order exists, but the provided email or phone does not match.
-  - `404 Not Found` (`ORDER_NOT_FOUND`): Order ID was not found.
-  - `429 Too Many Requests` (`RATE_LIMIT_EXCEEDED`): Excessive lookup attempts from this IP.
-  - `500 Internal Server Error` (`INTERNAL_SERVER_ERROR`): Server or upstream error.
-
----
-
-### 2. List Demo Orders
-* **Endpoint**: `GET /api/demo-orders`
-* **Description**: Returns all demo orders and their verification credentials for reviewer testing.
-
-### 3. Health Check
-* **Endpoint**: `GET /api/health`
-* **Response**:
-```json
-{
-  "status": "healthy",
-  "timestamp": "2026-11-02T15:07:44.898Z",
-  "uptime": 240.5,
-  "database": {
-    "driver": "PostgreSQL",
-    "status": "connected"
-  },
-  "version": "1.0.0"
-}
-```
+| Method | Endpoint | Description |
+| :--- | :--- | :--- |
+| `POST` | `/api/orders/lookup` | Look up order with two-factor verification (Email/Phone/ZIP) |
+| `GET` | `/api/orders/:orderId` | Retrieve order details directly |
+| `POST` | `/api/orders` | Dynamically create a custom order with custom items |
+| `POST` | `/api/orders/:orderId/advance` | Dynamically advance order to next milestone |
+| `PATCH` | `/api/orders/:orderId/status` | Explicitly update order status (`pending`, `confirmed`, `preparing`, `dispatched`, `delivered`, `cancelled`) |
+| `PATCH` | `/api/orders/:orderId/instructions` | Update courier delivery instructions dynamically |
+| `POST` | `/api/orders/:orderId/cancel` | Cancel an unfulfilled order with a reason |
+| `POST` | `/api/orders/:orderId/reset` | Reset demo order back to baseline |
+| `GET` | `/api/orders/:orderId/stream` | Server-Sent Events (SSE) live stream of order updates |
+| `GET` | `/api/demo-orders` | List all demo orders with verification credentials |
+| `GET` | `/api/health` | Health check endpoint returning database connection status |
 
 ---
 
 ## 🧪 Automated Test Suites
 
-The project includes unit and integration tests across both backend and frontend layers:
+The project includes **20 automated tests** covering backend API routes and frontend client interactions:
 
 ```bash
 # Run all server and client test suites
@@ -253,21 +175,27 @@ npm run test:client
 ```
 
 ### Test Coverage Highlights:
-- **Backend API (`server/src/__tests__/orders.test.ts`)**:
-  - Valid Order ID & Email matching (200 OK)
-  - Valid Order ID & Phone matching (200 OK)
+- **Backend API (`server/src/__tests__/orders.test.ts`) [14 Tests]**:
+  - Two-factor order lookup by Email & Phone
   - Case-insensitive Order ID normalization
-  - Non-existent Order ID (404 Not Found)
-  - Existing Order ID with wrong email/phone (403 Verification Failed)
-  - Missing required fields validation (400 Bad Request)
-  - Simulated 500 error resilience handling
-  - Database health check and demo orders retrieval
-- **Frontend Components (`client/src/__tests__/App.test.tsx`)**:
+  - 404 Order Not Found handling
+  - 403 Verification mismatch rejection
+  - 400 Missing field validation
+  - Simulated 500 error resilience
+  - Dynamic milestone advancement (`POST /api/orders/:id/advance`)
+  - Dynamic instruction updating (`PATCH /api/orders/:id/instructions`)
+  - Dynamic custom order creation (`POST /api/orders`)
+  - Order cancellation & protection against cancelling delivered orders
+  - Order reset back to initial state
+  - Health check & database connection
+- **Frontend Components (`client/src/__tests__/App.test.tsx`) [6 Tests]**:
   - Initial form rendering with demo badges and verification selectors
   - Required field client validation
   - 1-click demo button order retrieval and stage progression rendering
+  - Simulation Hub rendering with real-time controls
   - 404 error banner with troubleshooting suggestions
   - 403 verification mismatch alert with security notice
+  - Custom order creation modal launch and form validation
 
 ---
 
@@ -285,21 +213,35 @@ For an in-depth breakdown of production containerization, AWS ECS/Cloud Run depl
 dukanoo/
 ├── client/                     # React + Vite + TypeScript Frontend
 │   ├── src/
-│   │   ├── components/         # Navbar, LookupForm, OrderTimeline, OrderItems, DeliveryCard, etc.
-│   │   ├── services/api.ts     # Typed API client with error handling
-│   │   ├── types.ts            # TypeScript domain interfaces
-│   │   ├── App.tsx             # Root application orchestrator
-│   │   └── __tests__/          # Frontend Vitest test suite
+│   │   ├── components/
+│   │   │   ├── Navbar.tsx                   # Top bar with branding & + Create Order trigger
+│   │   │   ├── LookupForm.tsx               # Two-factor order lookup & demo selectors
+│   │   │   ├── SimulationHub.tsx            # Live interactive simulation & milestone engine
+│   │   │   ├── OrderTimeline.tsx            # Visual progress stepper (Pending -> Delivered)
+│   │   │   ├── CourierLiveMap.tsx           # GPS route map, vehicle marker & driver info
+│   │   │   ├── DeliveryInstructionsCard.tsx # Dynamic courier notes editor
+│   │   │   ├── OrderHeader.tsx              # Order metadata, status badge, print receipt
+│   │   │   ├── OrderItems.tsx               # Product items, quantities & price breakdown
+│   │   │   ├── DeliveryCard.tsx             # Shipping address & courier info
+│   │   │   ├── SkeletonLoader.tsx           # Loading shimmer placeholder
+│   │   │   ├── ErrorAlert.tsx               # 404, 403, 500 error cards with retry
+│   │   │   ├── CreateOrderModal.tsx         # Dynamic custom order builder
+│   │   │   ├── CancelOrderModal.tsx         # Order cancellation modal
+│   │   │   └── SupportModal.tsx             # FAQ & customer support modal
+│   │   ├── services/api.ts                  # Typed API client with SSE stream support
+│   │   ├── types.ts                         # TypeScript domain interfaces
+│   │   ├── App.tsx                          # Root application orchestrator
+│   │   └── __tests__/                       # Frontend Vitest test suite
 │   ├── package.json
 │   └── vite.config.ts
 ├── server/                     # Express.js + TypeScript Backend
 │   ├── src/
-│   │   ├── db/                 # PostgreSQL schema, migrations & seeders
-│   │   ├── routes/             # REST API route handlers
-│   │   ├── services/           # Order business logic & normalizers
-│   │   ├── middleware/         # Rate limiting & centralized error handling
-│   │   ├── app.ts              # Express application setup
-│   │   └── __tests__/          # API Vitest test suite
+│   │   ├── db/                              # PostgreSQL schema, migrations & seeders
+│   │   ├── routes/orders.ts                 # REST API & SSE route handlers
+│   │   ├── services/orderService.ts         # Order business logic, SSE emitter & normalizers
+│   │   ├── middleware/                      # Rate limiting & centralized error handling
+│   │   ├── app.ts                           # Express application setup
+│   │   └── __tests__/                       # API Vitest test suite
 │   ├── package.json
 │   └── tsconfig.json
 ├── screenshots/                # Real captured application screenshots
@@ -308,7 +250,10 @@ dukanoo/
 │   ├── 03-order-timeline-dispatched-mobile.png
 │   ├── 04-error-state-404-not-found.png
 │   ├── 05-error-state-403-verification-failed.png
-│   └── 06-error-state-500-server-error.png
+│   ├── 06-error-state-500-server-error.png
+│   ├── 07-dynamic-live-simulation-delivered.png
+│   ├── 08-create-custom-order-modal.png
+│   └── 09-custom-created-order-tracked.png
 ├── Dockerfile                  # Production multi-stage Docker build
 ├── docker-compose.yml          # Local multi-container Docker composition
 ├── DEPLOYMENT.md               # Production deployment & security plan

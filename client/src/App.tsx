@@ -8,16 +8,26 @@ import { DeliveryCard } from './components/DeliveryCard';
 import { SkeletonLoader } from './components/SkeletonLoader';
 import { ErrorAlert } from './components/ErrorAlert';
 import { SupportModal } from './components/SupportModal';
+import { SimulationHub } from './components/SimulationHub';
+import { CourierLiveMap } from './components/CourierLiveMap';
+import { DeliveryInstructionsCard } from './components/DeliveryInstructionsCard';
+import { CancelOrderModal } from './components/CancelOrderModal';
+import { CreateOrderModal } from './components/CreateOrderModal';
 import { api, AppApiError } from './services/api';
-import { Order, DemoOrderSummary } from './types';
-import { PackageOpen, Sparkles } from 'lucide-react';
+import { Order, DemoOrderSummary, OrderStatus, CreateOrderPayload } from './types';
+import { PackageOpen, Sparkles, Bell } from 'lucide-react';
 
 export const App: React.FC = () => {
   const [order, setOrder] = useState<Order | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(false);
+  const [isAdvancing, setIsAdvancing] = useState<boolean>(false);
   const [error, setError] = useState<AppApiError | Error | null>(null);
   const [demoSummaries, setDemoSummaries] = useState<DemoOrderSummary[]>([]);
   const [isHelpOpen, setIsHelpOpen] = useState<boolean>(false);
+  const [isCancelModalOpen, setIsCancelModalOpen] = useState<boolean>(false);
+  const [isCreateModalOpen, setIsCreateModalOpen] = useState<boolean>(false);
+  const [liveToast, setLiveToast] = useState<string | null>(null);
+
   const [lastLookup, setLastLookup] = useState<{
     orderId: string;
     verificationValue: string;
@@ -25,13 +35,17 @@ export const App: React.FC = () => {
   } | null>(null);
 
   // Load demo order summaries on initial load
-  useEffect(() => {
+  const loadDemoSummaries = useCallback(() => {
     api.fetchDemoOrders().then((demos) => {
       setDemoSummaries(demos);
     });
   }, []);
 
-  // Handle URL parameters for direct link sharing e.g. ?orderId=ORD-7821-DEL&verify=sarah.jenkins@example.com
+  useEffect(() => {
+    loadDemoSummaries();
+  }, [loadDemoSummaries]);
+
+  // URL query parameter synchronization
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const urlOrderId = params.get('orderId');
@@ -41,6 +55,22 @@ export const App: React.FC = () => {
       handleLookup(urlOrderId, urlVerify, 'auto');
     }
   }, []);
+
+  // Real-Time Server-Sent Events (SSE) Subscription
+  useEffect(() => {
+    if (!order?.id) return;
+
+    const unsubscribe = api.subscribeToOrder(order.id, (updatedOrder) => {
+      setOrder(updatedOrder);
+      setLiveToast(`Order status synced live: ${updatedOrder.status.toUpperCase()}`);
+      setTimeout(() => setLiveToast(null), 4000);
+      loadDemoSummaries();
+    });
+
+    return () => {
+      unsubscribe();
+    };
+  }, [order?.id, loadDemoSummaries]);
 
   const handleLookup = useCallback(
     async (
@@ -57,7 +87,6 @@ export const App: React.FC = () => {
         const fetchedOrder = await api.lookupOrder(orderId, verificationValue, verificationType, simulateError);
         setOrder(fetchedOrder);
 
-        // Update URL query parameters for shareability
         const newUrl = new URL(window.location.href);
         newUrl.searchParams.set('orderId', orderId);
         newUrl.searchParams.set('verify', verificationValue);
@@ -87,17 +116,105 @@ export const App: React.FC = () => {
     }
   };
 
+  // Dynamic order actions
+  const handleAdvance = async () => {
+    if (!order) return;
+    setIsAdvancing(true);
+    try {
+      const updated = await api.advanceOrder(order.id);
+      setOrder(updated);
+      setLiveToast(`Milestone reached: ${updated.status.toUpperCase()}`);
+      setTimeout(() => setLiveToast(null), 3000);
+      loadDemoSummaries();
+    } catch (e: any) {
+      setLiveToast(e.message);
+    } finally {
+      setIsAdvancing(false);
+    }
+  };
+
+  const handleSetStatus = async (status: OrderStatus) => {
+    if (!order) return;
+    try {
+      const updated = await api.setOrderStatus(order.id, status);
+      setOrder(updated);
+      setLiveToast(`Order status updated to ${status.toUpperCase()}`);
+      setTimeout(() => setLiveToast(null), 3000);
+      loadDemoSummaries();
+    } catch (e: any) {
+      setLiveToast(e.message);
+    }
+  };
+
+  const handleResetDemo = async () => {
+    if (!order) return;
+    try {
+      const restored = await api.resetOrder(order.id);
+      setOrder(restored);
+      setLiveToast('Demo order reset to initial state.');
+      setTimeout(() => setLiveToast(null), 3000);
+      loadDemoSummaries();
+    } catch (e: any) {
+      setLiveToast(e.message);
+    }
+  };
+
+  const handleSaveInstructions = async (instructions: string) => {
+    if (!order) return;
+    const updated = await api.updateDeliveryInstructions(order.id, instructions);
+    setOrder(updated);
+    setLiveToast('Delivery instructions updated with courier!');
+    setTimeout(() => setLiveToast(null), 3000);
+  };
+
+  const handleConfirmCancel = async (reason: string) => {
+    if (!order) return;
+    const updated = await api.cancelOrder(order.id, reason);
+    setOrder(updated);
+    setLiveToast('Order cancelled successfully.');
+    setTimeout(() => setLiveToast(null), 3500);
+    loadDemoSummaries();
+  };
+
+  const handleCreateOrder = async (payload: CreateOrderPayload) => {
+    const newOrder = await api.createCustomOrder(payload);
+    loadDemoSummaries();
+    return newOrder;
+  };
+
+  const handleOrderCreated = (newOrder: Order) => {
+    setOrder(newOrder);
+    setLiveToast(`Order ${newOrder.id} created successfully!`);
+    setTimeout(() => setLiveToast(null), 3500);
+
+    const newUrl = new URL(window.location.href);
+    newUrl.searchParams.set('orderId', newOrder.id);
+    newUrl.searchParams.set('verify', newOrder.customer.email);
+    window.history.pushState({}, '', newUrl.toString());
+  };
+
   return (
     <div className="min-h-screen bg-slate-50 flex flex-col selection:bg-brand-500 selection:text-white">
       {/* Sticky Navigation */}
       <Navbar
         onReset={handleReset}
         onOpenHelp={() => setIsHelpOpen(true)}
+        onOpenCreateModal={() => setIsCreateModalOpen(true)}
         hasActiveOrder={Boolean(order)}
       />
 
+      {/* Floating Live Sync Toast */}
+      {liveToast && (
+        <div className="fixed bottom-6 right-6 z-50 animate-fadeIn">
+          <div className="flex items-center gap-2.5 px-4 py-3 rounded-2xl bg-slate-900 text-white shadow-xl border border-slate-700 text-xs font-semibold">
+            <Bell className="w-4 h-4 text-brand-400 animate-bounce" />
+            <span>{liveToast}</span>
+          </div>
+        </div>
+      )}
+
       {/* Main Content Area */}
-      <main className="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12">
+      <main className="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 space-y-6">
         {/* Loading State */}
         {isLoading && <SkeletonLoader />}
 
@@ -120,7 +237,7 @@ export const App: React.FC = () => {
           </div>
         )}
 
-        {/* Default Lookup Screen (No order, not loading, no error) */}
+        {/* Default Lookup Screen */}
         {!isLoading && !error && !order && (
           <LookupForm
             onLookup={handleLookup}
@@ -129,22 +246,44 @@ export const App: React.FC = () => {
           />
         )}
 
-        {/* Order Details & Timeline View */}
+        {/* Active Order View */}
         {!isLoading && order && (
           <div className="space-y-6 animate-fadeIn">
-            {/* Header Identity & Status */}
-            <OrderHeader order={order} onBack={handleReset} />
+            {/* Dynamic Interactive Simulation Hub */}
+            <SimulationHub
+              order={order}
+              onAdvance={handleAdvance}
+              onSetStatus={handleSetStatus}
+              onReset={handleResetDemo}
+              isAdvancing={isAdvancing}
+            />
 
-            {/* Progression Timeline (Completed, Current, Upcoming) */}
+            {/* Header Identity & Status */}
+            <OrderHeader
+              order={order}
+              onBack={handleReset}
+              onRequestCancel={() => setIsCancelModalOpen(true)}
+            />
+
+            {/* Progression Timeline */}
             <OrderTimeline
               timeline={order.timeline}
               currentStatus={order.status}
               activityLog={order.activityLog}
             />
 
-            {/* Responsive Split Details (Items & Delivery Info) */}
+            {/* Live Courier Route Tracker (if in transit or delivered) */}
+            {(order.status === 'dispatched' || order.status === 'delivered') && (
+              <CourierLiveMap
+                delivery={order.delivery}
+                status={order.status}
+                destinationAddress={`${order.customer.address.city}, ${order.customer.address.state}`}
+              />
+            )}
+
+            {/* Responsive Split Details */}
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
-              {/* Order Items & Pricing Breakdown (2 columns on large screens) */}
+              {/* Order Items & Pricing Breakdown */}
               <div className="lg:col-span-2">
                 <OrderItems
                   items={order.items}
@@ -153,7 +292,7 @@ export const App: React.FC = () => {
                 />
               </div>
 
-              {/* Delivery, Address & Carrier (1 column on large screens) */}
+              {/* Delivery, Address & Real-time Instruction Editor */}
               <div className="lg:col-span-1 space-y-6">
                 <DeliveryCard
                   delivery={order.delivery}
@@ -161,13 +300,19 @@ export const App: React.FC = () => {
                   notes={order.notes}
                 />
 
-                {/* Need Help Banner */}
+                {/* Real-Time Editable Courier Instructions */}
+                <DeliveryInstructionsCard
+                  currentInstructions={order.delivery.deliveryInstructions}
+                  onSave={handleSaveInstructions}
+                />
+
+                {/* Need Help Card */}
                 <div className="bg-slate-100 rounded-3xl border border-slate-200/80 p-5 text-center space-y-2">
                   <h4 className="text-xs font-bold text-slate-800 uppercase tracking-wider">
                     Questions about your delivery?
                   </h4>
                   <p className="text-xs text-slate-500">
-                    Our team is here to assist you with address changes, carrier inquiries, or order adjustments.
+                    Our team is here to assist with address changes, courier inquiries, or order adjustments.
                   </p>
                   <button
                     type="button"
@@ -192,13 +337,27 @@ export const App: React.FC = () => {
             <span className="font-semibold text-slate-600">Dukanoo Order Tracking Demo</span>
           </div>
           <p>
-            Assessment Project • React.js + Node.js + Express.js + PostgreSQL
+            Assessment Project • React.js + Node.js + Express.js + PostgreSQL • Real-Time Engine
           </p>
         </div>
       </footer>
 
-      {/* Support FAQ Modal */}
+      {/* Modals */}
       <SupportModal isOpen={isHelpOpen} onClose={() => setIsHelpOpen(false)} />
+      {order && (
+        <CancelOrderModal
+          isOpen={isCancelModalOpen}
+          orderId={order.id}
+          onClose={() => setIsCancelModalOpen(false)}
+          onConfirmCancel={handleConfirmCancel}
+        />
+      )}
+      <CreateOrderModal
+        isOpen={isCreateModalOpen}
+        onClose={() => setIsCreateModalOpen(false)}
+        onOrderCreated={handleOrderCreated}
+        onCreateOrderApi={handleCreateOrder}
+      />
     </div>
   );
 };

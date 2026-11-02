@@ -1,8 +1,9 @@
 import { Router, Request, Response, NextFunction } from 'express';
 import { z } from 'zod';
-import { orderService } from '../services/orderService.js';
+import { orderService, orderEventEmitter } from '../services/orderService.js';
 import { lookupRateLimiter } from '../middleware/rateLimiter.js';
 import { db } from '../db/index.js';
+import { OrderStatus } from '../types.js';
 
 export const ordersRouter = Router();
 
@@ -20,7 +21,29 @@ const lookupSchema = z.object({
   verificationType: z.enum(['email', 'phone', 'postalCode', 'auto']).optional().default('auto'),
 });
 
-// GET /api/demo-orders: Returns list of demo orders with credentials for reviewers to test
+const createOrderSchema = z.object({
+  customerName: z.string().min(2, 'Name is required'),
+  customerEmail: z.string().email('Invalid email address'),
+  customerPhone: z.string().min(7, 'Invalid phone number'),
+  street: z.string().min(3, 'Street address is required'),
+  city: z.string().min(2, 'City is required'),
+  state: z.string().min(2, 'State is required'),
+  postalCode: z.string().min(3, 'Postal code is required'),
+  country: z.string().optional().default('United States'),
+  items: z.array(
+    z.object({
+      name: z.string().min(1, 'Item name is required'),
+      quantity: z.number().int().positive().default(1),
+      unitPrice: z.number().positive(),
+      imageUrl: z.string().optional(),
+      variant: z.string().optional(),
+    })
+  ).min(1, 'At least one item is required'),
+  initialStatus: z.enum(['pending', 'confirmed', 'preparing', 'dispatched', 'delivered']).optional().default('pending'),
+  carrier: z.string().optional(),
+});
+
+// GET /api/demo-orders: Returns list of demo orders with credentials for reviewers
 ordersRouter.get('/demo-orders', async (req: Request, res: Response, next: NextFunction) => {
   try {
     const demos = await orderService.getDemoOrders();
@@ -36,7 +59,6 @@ ordersRouter.get('/demo-orders', async (req: Request, res: Response, next: NextF
 // POST /api/orders/lookup: Customer-facing order verification & lookup endpoint
 ordersRouter.post('/orders/lookup', lookupRateLimiter, async (req: Request, res: Response, next: NextFunction) => {
   try {
-    // Reviewer simulation features
     if (req.headers['x-simulate-error'] === '500' || req.query.simulateError === 'true') {
       throw new Error('Simulated upstream server error (500) triggered for QA testing.');
     }
@@ -58,7 +80,143 @@ ordersRouter.post('/orders/lookup', lookupRateLimiter, async (req: Request, res:
   }
 });
 
-// GET /api/orders/:orderId: Direct order retrieval (with optional verification query)
+// POST /api/orders: Create a new custom order dynamically
+ordersRouter.post('/orders', async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const validated = createOrderSchema.parse(req.body);
+    const newOrder = await orderService.createCustomOrder(validated);
+    res.status(201).json({
+      success: true,
+      data: newOrder,
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// POST /api/orders/:orderId/advance: Advance order to next milestone
+ordersRouter.post('/orders/:orderId/advance', async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const orderId = String(req.params.orderId);
+    const updated = await orderService.advanceOrderStage(orderId);
+    res.json({
+      success: true,
+      data: updated,
+      message: `Order advanced to ${updated.status.toUpperCase()}`,
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// PATCH /api/orders/:orderId/status: Explicitly update status
+ordersRouter.patch('/orders/:orderId/status', async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const orderId = String(req.params.orderId);
+    const { status, note, location } = req.body;
+    if (!status) {
+      return res.status(400).json({ success: false, error: { code: 'VALIDATION_ERROR', message: 'Status is required' } });
+    }
+    const updated = await orderService.updateOrderStatus(orderId, status as OrderStatus, note, location);
+    res.json({
+      success: true,
+      data: updated,
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// PATCH /api/orders/:orderId/instructions: Update delivery instructions dynamically
+ordersRouter.patch('/orders/:orderId/instructions', async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const orderId = String(req.params.orderId);
+    const { instructions } = req.body;
+    if (typeof instructions !== 'string') {
+      return res.status(400).json({ success: false, error: { code: 'VALIDATION_ERROR', message: 'Instructions must be a string' } });
+    }
+    const updated = await orderService.updateDeliveryInstructions(orderId, instructions);
+    res.json({
+      success: true,
+      data: updated,
+      message: 'Delivery instructions updated successfully.',
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// POST /api/orders/:orderId/cancel: Cancel an order
+ordersRouter.post('/orders/:orderId/cancel', async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const orderId = String(req.params.orderId);
+    const { reason } = req.body;
+    const updated = await orderService.cancelOrder(orderId, reason);
+    res.json({
+      success: true,
+      data: updated,
+      message: 'Order cancelled successfully.',
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// POST /api/orders/:orderId/reset: Reset a demo order back to baseline
+ordersRouter.post('/orders/:orderId/reset', async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const orderId = String(req.params.orderId);
+    const reset = await orderService.resetOrder(orderId);
+    res.json({
+      success: true,
+      data: reset,
+      message: 'Order reset to initial state.',
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// GET /api/orders/:orderId/stream: Server-Sent Events (SSE) for real-time live updates
+ordersRouter.get('/orders/:orderId/stream', async (req: Request, res: Response) => {
+  const orderId = String(req.params.orderId).toUpperCase();
+  const order = await orderService.getOrder(orderId);
+
+  if (!order) {
+    return res.status(404).json({ success: false, error: { code: 'ORDER_NOT_FOUND', message: 'Order not found' } });
+  }
+
+  // Set SSE headers
+  res.writeHead(200, {
+    'Content-Type': 'text/event-stream',
+    'Cache-Control': 'no-cache, no-transform',
+    Connection: 'keep-alive',
+    'Access-Control-Allow-Origin': '*',
+  });
+
+  // Send initial data
+  res.write(`data: ${JSON.stringify({ type: 'initial', data: order })}\n\n`);
+
+  // Listener for dynamic updates
+  const onUpdate = (updatedOrder: any) => {
+    res.write(`data: ${JSON.stringify({ type: 'status_update', data: updatedOrder })}\n\n`);
+  };
+
+  orderEventEmitter.on(`order_${orderId}`, onUpdate);
+
+  // Keep-alive heartbeat every 20 seconds
+  const heartbeat = setInterval(() => {
+    res.write(`: ping\n\n`);
+  }, 20000);
+
+  req.on('close', () => {
+    clearInterval(heartbeat);
+    orderEventEmitter.off(`order_${orderId}`, onUpdate);
+    res.end();
+  });
+});
+
+// GET /api/orders/:orderId: Direct order retrieval
 ordersRouter.get('/orders/:orderId', async (req: Request, res: Response, next: NextFunction) => {
   try {
     if (req.query.simulateError === 'true') {
@@ -77,7 +235,6 @@ ordersRouter.get('/orders/:orderId', async (req: Request, res: Response, next: N
       return res.json({ success: true, data: order });
     }
 
-    // Direct lookup without verification (e.g., internal or demo preview)
     const order = await orderService.getOrder(orderId);
     if (!order) {
       return res.status(404).json({
@@ -110,6 +267,6 @@ ordersRouter.get('/health', async (req: Request, res: Response) => {
       driver: isPgActive ? 'PostgreSQL' : 'In-Memory Repository',
       status: 'connected',
     },
-    version: '1.0.0',
+    version: '1.1.0',
   });
 });

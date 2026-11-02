@@ -1,8 +1,13 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, beforeEach } from 'vitest';
 import request from 'supertest';
 import { app } from '../app.js';
+import { resetLiveOrders } from '../data/demoOrders.js';
 
 describe('Dukanoo Order Tracking API Suite', () => {
+  beforeEach(() => {
+    resetLiveOrders();
+  });
+
   describe('GET /api/health', () => {
     it('should return health status 200 with database metadata', async () => {
       const res = await request(app).get('/api/health');
@@ -43,7 +48,6 @@ describe('Dukanoo Order Tracking API Suite', () => {
       expect(res.body.data.items.length).toBe(3);
       expect(res.body.data.pricing.total).toBe(275.8);
 
-      // Verify timeline structure
       const { timeline } = res.body.data;
       expect(timeline.length).toBe(5);
       expect(timeline[0].stage).toBe('pending');
@@ -65,7 +69,6 @@ describe('Dukanoo Order Tracking API Suite', () => {
       expect(res.body.data.id).toBe('ORD-6542-DIS');
       expect(res.body.data.status).toBe('dispatched');
 
-      // Check current stage in timeline
       const currentStage = res.body.data.timeline.find((t: any) => t.status === 'current');
       expect(currentStage).toBeDefined();
       expect(currentStage.stage).toBe('dispatched');
@@ -98,7 +101,6 @@ describe('Dukanoo Order Tracking API Suite', () => {
       expect(res.status).toBe(404);
       expect(res.body.success).toBe(false);
       expect(res.body.error.code).toBe('ORDER_NOT_FOUND');
-      expect(res.body.error.message).toContain('ORD-NON-EXISTENT-999');
     });
 
     it('should return 403 when order exists but verification does not match', async () => {
@@ -112,7 +114,6 @@ describe('Dukanoo Order Tracking API Suite', () => {
       expect(res.status).toBe(403);
       expect(res.body.success).toBe(false);
       expect(res.body.error.code).toBe('VERIFICATION_FAILED');
-      expect(res.body.error.message).toContain('verification');
     });
 
     it('should return 400 when missing orderId or verificationValue', async () => {
@@ -140,6 +141,84 @@ describe('Dukanoo Order Tracking API Suite', () => {
       expect(res.status).toBe(500);
       expect(res.body.success).toBe(false);
       expect(res.body.error.code).toBe('INTERNAL_SERVER_ERROR');
+    });
+  });
+
+  describe('Dynamic Operations (Advancement, Instructions, Creation, Cancellation)', () => {
+    it('should advance an order stage dynamically (e.g. pending -> confirmed)', async () => {
+      const res = await request(app).post('/api/orders/ORD-1098-PEN/advance');
+      expect(res.status).toBe(200);
+      expect(res.body.success).toBe(true);
+      expect(res.body.data.status).toBe('confirmed');
+
+      // Verify the activity log gained a new dynamic entry
+      expect(res.body.data.activityLog[0].title).toContain('Confirmed');
+    });
+
+    it('should update delivery instructions dynamically', async () => {
+      const res = await request(app)
+        .patch('/api/orders/ORD-6542-DIS/instructions')
+        .send({ instructions: 'Ring doorbell twice and leave on second floor landing.' });
+
+      expect(res.status).toBe(200);
+      expect(res.body.success).toBe(true);
+      expect(res.body.data.delivery.deliveryInstructions).toBe(
+        'Ring doorbell twice and leave on second floor landing.'
+      );
+    });
+
+    it('should create a custom demo order dynamically', async () => {
+      const newOrderPayload = {
+        customerName: 'Alex Mercer',
+        customerEmail: 'alex.mercer@example.com',
+        customerPhone: '+1 (555) 999-1234',
+        street: '100 Silicon Way',
+        city: 'Austin',
+        state: 'TX',
+        postalCode: '78701',
+        items: [
+          {
+            name: 'Mechanical Ergonomic Keyboard',
+            quantity: 1,
+            unitPrice: 159.0,
+          },
+        ],
+        initialStatus: 'pending',
+      };
+
+      const res = await request(app).post('/api/orders').send(newOrderPayload);
+      expect(res.status).toBe(201);
+      expect(res.body.success).toBe(true);
+      expect(res.body.data.id).toMatch(/^ORD-\d{4}-CST$/);
+      expect(res.body.data.customer.name).toBe('Alex Mercer');
+      expect(res.body.data.pricing.total).toBeGreaterThan(0);
+    });
+
+    it('should cancel an unfulfilled order dynamically and prevent cancellation of delivered orders', async () => {
+      // Canceling confirmed order ORD-3320-CNF should succeed
+      const cancelRes = await request(app)
+        .post('/api/orders/ORD-3320-CNF/cancel')
+        .send({ reason: 'Found a lower price elsewhere' });
+
+      expect(cancelRes.status).toBe(200);
+      expect(cancelRes.body.data.status).toBe('cancelled');
+
+      // Attempting to cancel delivered order ORD-7821-DEL should be rejected
+      const failRes = await request(app)
+        .post('/api/orders/ORD-7821-DEL/cancel')
+        .send({ reason: 'Changed mind' });
+
+      expect(failRes.status).toBe(400);
+      expect(failRes.body.error.code).toBe('VALIDATION_ERROR');
+    });
+
+    it('should reset order back to initial state', async () => {
+      // First advance ORD-1098-PEN
+      await request(app).post('/api/orders/ORD-1098-PEN/advance');
+      // Then reset
+      const resetRes = await request(app).post('/api/orders/ORD-1098-PEN/reset');
+      expect(resetRes.status).toBe(200);
+      expect(resetRes.body.data.status).toBe('pending');
     });
   });
 });

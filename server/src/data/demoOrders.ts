@@ -1,6 +1,6 @@
 import { Order, DemoOrderSummary } from '../types.js';
 
-export const DEMO_ORDERS: Order[] = [
+export const INITIAL_DEMO_ORDERS: Order[] = [
   {
     id: 'ORD-7821-DEL',
     orderNumber: 7821,
@@ -67,6 +67,17 @@ export const DEMO_ORDERS: Order[] = [
       estimatedDelivery: '2026-10-31T15:00:00Z',
       actualDelivery: '2026-10-31T14:22:00Z',
       shippingMethod: 'Express 2-Day Air (Carbon Neutral)',
+      driver: {
+        name: 'David Reynolds',
+        phone: '+1 (555) 781-9922',
+        photoUrl: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80',
+        vehicle: 'FedEx Transit EV Van',
+        plate: 'CA-78X91',
+        rating: 4.98,
+        stopsAway: 0,
+        currentLocationName: 'Delivered at Front Porch',
+      },
+      deliveryInstructions: 'Please leave in secure parcel box near entrance code 4091.',
     },
     payment: {
       method: 'Visa ending in 4242',
@@ -123,7 +134,7 @@ export const DEMO_ORDERS: Order[] = [
         id: 'act-2',
         timestamp: '2026-10-31T08:15:00Z',
         title: 'Out for delivery',
-        description: 'Loaded onto local FedEx delivery van with courier Michael T.',
+        description: 'Loaded onto local FedEx delivery van with courier David Reynolds.',
         location: 'San Francisco Depot, CA',
       },
       {
@@ -210,6 +221,17 @@ export const DEMO_ORDERS: Order[] = [
       trackingUrl: 'https://www.dhl.com/en/express/tracking.html?AWB=DHL-771144220-NYC',
       estimatedDelivery: '2026-11-03T17:00:00Z',
       shippingMethod: 'Express Next-Day Air',
+      driver: {
+        name: 'Michael Torres',
+        phone: '+1 (555) 349-2104',
+        photoUrl: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=150&auto=format&fit=crop&q=80',
+        vehicle: 'Mercedes Sprinter Van (White)',
+        plate: 'NY-K8920',
+        rating: 4.96,
+        stopsAway: 4,
+        currentLocationName: '5th Ave & 23rd St, Manhattan',
+      },
+      deliveryInstructions: 'Leave with concierge on 1st floor reception desk if unattended.',
     },
     payment: {
       method: 'Mastercard ending in 8812',
@@ -610,7 +632,15 @@ export const DEMO_ORDERS: Order[] = [
   },
 ];
 
-export const DEMO_SUMMARIES: DemoOrderSummary[] = DEMO_ORDERS.map((order) => {
+// Live mutable storage in memory (initialized from copy)
+export let LIVE_ORDERS: Order[] = JSON.parse(JSON.stringify(INITIAL_DEMO_ORDERS));
+
+export const resetLiveOrders = () => {
+  LIVE_ORDERS = JSON.parse(JSON.stringify(INITIAL_DEMO_ORDERS));
+  return LIVE_ORDERS;
+};
+
+export const getDemoSummaries = (): DemoOrderSummary[] => {
   const stageLabels: Record<string, string> = {
     delivered: 'Delivered',
     dispatched: 'Dispatched (In Transit)',
@@ -620,7 +650,7 @@ export const DEMO_SUMMARIES: DemoOrderSummary[] = DEMO_ORDERS.map((order) => {
     cancelled: 'Cancelled',
   };
 
-  return {
+  return LIVE_ORDERS.map((order) => ({
     orderId: order.id,
     status: order.status,
     statusLabel: stageLabels[order.status] || order.status,
@@ -631,5 +661,5 @@ export const DEMO_SUMMARIES: DemoOrderSummary[] = DEMO_ORDERS.map((order) => {
     totalAmount: order.pricing.total,
     itemsCount: order.items.reduce((sum, item) => sum + item.quantity, 0),
     description: order.notes || `${order.items.length} items ordered on ${new Date(order.orderDate).toLocaleDateString()}`,
-  };
-});
+  }));
+};

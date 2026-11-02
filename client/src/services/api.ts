@@ -1,4 +1,4 @@
-import { Order, DemoOrderSummary, ApiError } from '../types';
+import { Order, DemoOrderSummary, ApiError, CreateOrderPayload, OrderStatus } from '../types';
 
 const API_BASE_URL = '/api';
 
@@ -58,7 +58,7 @@ export const api = {
           verificationType,
         }),
       });
-    } catch (networkError: any) {
+    } catch {
       throw new AppApiError(
         'Network connection failed. Please verify that the server is running and try again.',
         0,
@@ -90,29 +90,112 @@ export const api = {
     return payload.data;
   },
 
-  async getOrderDirect(orderId: string, verify?: string): Promise<Order> {
-    const url = new URL(`${window.location.origin}${API_BASE_URL}/orders/${encodeURIComponent(orderId)}`);
-    if (verify) {
-      url.searchParams.set('verify', verify);
-    }
-
-    const response = await fetch(url.toString());
+  async advanceOrder(orderId: string): Promise<Order> {
+    const response = await fetch(`${API_BASE_URL}/orders/${encodeURIComponent(orderId)}/advance`, {
+      method: 'POST',
+    });
     const payload = await response.json().catch(() => null);
-
     if (!response.ok) {
-      const errorObj: ApiError = payload?.error || {
-        code: `HTTP_${response.status}`,
-        message: response.statusText,
+      throw new AppApiError(payload?.error?.message || 'Could not advance order', response.status, payload?.error?.code || 'ERROR');
+    }
+    return payload.data;
+  },
+
+  async setOrderStatus(orderId: string, status: OrderStatus, note?: string): Promise<Order> {
+    const response = await fetch(`${API_BASE_URL}/orders/${encodeURIComponent(orderId)}/status`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ status, note }),
+    });
+    const payload = await response.json().catch(() => null);
+    if (!response.ok) {
+      throw new AppApiError(payload?.error?.message || 'Could not set status', response.status, payload?.error?.code || 'ERROR');
+    }
+    return payload.data;
+  },
+
+  async updateDeliveryInstructions(orderId: string, instructions: string): Promise<Order> {
+    const response = await fetch(`${API_BASE_URL}/orders/${encodeURIComponent(orderId)}/instructions`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ instructions }),
+    });
+    const payload = await response.json().catch(() => null);
+    if (!response.ok) {
+      throw new AppApiError(payload?.error?.message || 'Could not update instructions', response.status, payload?.error?.code || 'ERROR');
+    }
+    return payload.data;
+  },
+
+  async cancelOrder(orderId: string, reason?: string): Promise<Order> {
+    const response = await fetch(`${API_BASE_URL}/orders/${encodeURIComponent(orderId)}/cancel`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ reason }),
+    });
+    const payload = await response.json().catch(() => null);
+    if (!response.ok) {
+      throw new AppApiError(payload?.error?.message || 'Could not cancel order', response.status, payload?.error?.code || 'ERROR');
+    }
+    return payload.data;
+  },
+
+  async resetOrder(orderId: string): Promise<Order> {
+    const response = await fetch(`${API_BASE_URL}/orders/${encodeURIComponent(orderId)}/reset`, {
+      method: 'POST',
+    });
+    const payload = await response.json().catch(() => null);
+    if (!response.ok) {
+      throw new AppApiError(payload?.error?.message || 'Could not reset order', response.status, payload?.error?.code || 'ERROR');
+    }
+    return payload.data;
+  },
+
+  async createCustomOrder(orderData: CreateOrderPayload): Promise<Order> {
+    const response = await fetch(`${API_BASE_URL}/orders`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(orderData),
+    });
+    const payload = await response.json().catch(() => null);
+    if (!response.ok) {
+      throw new AppApiError(payload?.error?.message || 'Could not create order', response.status, payload?.error?.code || 'ERROR');
+    }
+    return payload.data;
+  },
+
+  /**
+   * Connects to Server-Sent Events stream for real-time live synchronization
+   */
+  subscribeToOrder(orderId: string, onUpdate: (order: Order) => void): () => void {
+    const sseUrl = `${API_BASE_URL}/orders/${encodeURIComponent(orderId)}/stream`;
+    let eventSource: EventSource | null = null;
+
+    try {
+      eventSource = new EventSource(sseUrl);
+
+      eventSource.onmessage = (event) => {
+        try {
+          const parsed = JSON.parse(event.data);
+          if (parsed?.data) {
+            onUpdate(parsed.data);
+          }
+        } catch {
+          // Ignore ping or malformed lines
+        }
       };
-      throw new AppApiError(
-        errorObj.message,
-        response.status,
-        errorObj.code,
-        errorObj.details,
-        errorObj.orderId
-      );
+
+      eventSource.onerror = () => {
+        // EventSource automatically retries connection
+      };
+    } catch (e) {
+      console.warn('Could not initialize EventSource:', e);
     }
 
-    return payload.data;
+    return () => {
+      if (eventSource) {
+        eventSource.close();
+      }
+    };
   },
 };

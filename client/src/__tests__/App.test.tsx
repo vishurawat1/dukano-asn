@@ -76,6 +76,7 @@ const mockOrder: Order = {
     estimatedDelivery: '2026-10-31T15:00:00Z',
     actualDelivery: '2026-10-31T14:22:00Z',
     shippingMethod: 'Express 2-Day Air',
+    deliveryInstructions: 'Leave by porch',
   },
   payment: {
     method: 'Visa ending in 4242',
@@ -135,6 +136,7 @@ describe('Dukanoo Client Frontend Suite', () => {
     vi.restoreAllMocks();
     window.history.replaceState({}, '', '/');
     vi.spyOn(api, 'fetchDemoOrders').mockResolvedValue(mockDemoSummaries);
+    vi.spyOn(api, 'subscribeToOrder').mockReturnValue(() => {});
   });
 
   it('renders lookup form with demo orders and verification selector', async () => {
@@ -161,7 +163,7 @@ describe('Dukanoo Client Frontend Suite', () => {
     expect(screen.getByText(/please enter your email address/i)).toBeInTheDocument();
   });
 
-  it('successfully looks up order and renders timeline and details when demo button is clicked', async () => {
+  it('successfully looks up order and renders timeline, simulation hub, and details', async () => {
     const user = userEvent.setup();
     vi.spyOn(api, 'lookupOrder').mockResolvedValue(mockOrder);
 
@@ -181,6 +183,7 @@ describe('Dukanoo Client Frontend Suite', () => {
       expect(screen.getByText('Dukanoo Artisan Leather Backpack')).toBeInTheDocument();
       expect(screen.getByText(/fedex express/i)).toBeInTheDocument();
       expect(screen.getByText('$205.00')).toBeInTheDocument();
+      expect(screen.getByText(/live simulation & testing engine/i)).toBeInTheDocument();
     });
   });
 
@@ -224,5 +227,16 @@ describe('Dukanoo Client Frontend Suite', () => {
       expect(screen.getByRole('heading', { name: /verification failed/i })).toBeInTheDocument();
       expect(screen.getByText(/http 403/i)).toBeInTheDocument();
     });
+  });
+
+  it('opens custom order creation modal when + Create Custom Order button is clicked', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+
+    const createBtn = screen.getByRole('button', { name: /\+ create custom order/i });
+    await user.click(createBtn);
+
+    expect(screen.getByRole('heading', { name: /create dynamic demo order/i })).toBeInTheDocument();
+    expect(screen.getByLabelText(/customer name/i)).toBeInTheDocument();
   });
 });
