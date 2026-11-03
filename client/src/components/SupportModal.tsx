@@ -1,5 +1,5 @@
 import React from 'react';
-import { X, MessageSquare, Phone, HelpCircle, Shield, FileQuestion } from 'lucide-react';
+import { X, Phone, HelpCircle, Shield, FileQuestion } from 'lucide-react';
 
 interface SupportModalProps {
   isOpen: boolean;
@@ -32,53 +32,53 @@ export const SupportModal: React.FC<SupportModalProps> = ({ isOpen, onClose }) =
           </div>
           <div>
             <h3 className="text-lg font-bold text-slate-900">Customer Support & FAQ</h3>
-            <p className="text-xs text-slate-500">Need help tracking or changing your order?</p>
+            <p className="text-xs text-slate-500">Frequently asked questions about shipments and delivery</p>
           </div>
         </div>
 
         {/* FAQ items */}
-        <div className="space-y-3">
-          <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80">
-            <h4 className="text-xs font-bold text-slate-900 flex items-center gap-1.5 mb-1">
+        <div className="space-y-3 text-xs">
+          <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200/80">
+            <h4 className="font-bold text-slate-900 flex items-center gap-1.5 mb-1 text-xs">
               <FileQuestion className="w-3.5 h-3.5 text-brand-600" />
-              Where do I find my Demo Order ID?
+              Where do I find my Order Number?
             </h4>
-            <p className="text-xs text-slate-600 leading-relaxed">
-              Your order confirmation email or SMS includes your Order ID, typically formatted like <code className="font-mono font-bold text-brand-700">ORD-XXXX-XXX</code>. You can also pick any of the demo orders on the lookup screen.
+            <p className="text-slate-600 leading-relaxed text-[11px]">
+              Your order number was sent in your checkout confirmation email and SMS receipt. It follows the standard format <code className="font-mono font-bold text-slate-900 bg-slate-200/70 px-1 py-0.5 rounded">ORD-XXXX-XXX</code>.
             </p>
           </div>
 
-          <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80">
-            <h4 className="text-xs font-bold text-slate-900 flex items-center gap-1.5 mb-1">
+          <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200/80">
+            <h4 className="font-bold text-slate-900 flex items-center gap-1.5 mb-1 text-xs">
               <Shield className="w-3.5 h-3.5 text-brand-600" />
-              Why do I need to enter an Email or Phone?
+              Why do I need to verify my Email or Phone Number?
             </h4>
-            <p className="text-xs text-slate-600 leading-relaxed">
-              To safeguard customer privacy and protect shipping addresses from unauthorized access, we verify either your email or phone number before displaying order information.
+            <p className="text-slate-600 leading-relaxed text-[11px]">
+              To protect customer privacy and prevent unauthorized parties from accessing personal delivery addresses, shipment details are only displayed after matching your checkout credentials.
             </p>
           </div>
 
-          <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80">
-            <h4 className="text-xs font-bold text-slate-900 flex items-center gap-1.5 mb-1">
+          <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200/80">
+            <h4 className="font-bold text-slate-900 flex items-center gap-1.5 mb-1 text-xs">
               <Phone className="w-3.5 h-3.5 text-brand-600" />
-              How do I modify or cancel my order?
+              Can I change my delivery address or instructions?
             </h4>
-            <p className="text-xs text-slate-600 leading-relaxed">
-              Orders in <span className="font-semibold text-slate-800">Pending</span> or <span className="font-semibold text-slate-800">Confirmed</span> status can be updated by contacting support at support@dukanoo.example.com.
+            <p className="text-slate-600 leading-relaxed text-[11px]">
+              You can add or update special courier instructions (gate codes, porch placement) directly on the tracking page before the package is marked Out for Delivery.
             </p>
           </div>
         </div>
 
         {/* Contact info */}
         <div className="pt-2 flex items-center justify-between text-xs text-slate-500 border-t border-slate-100">
-          <div className="flex items-center gap-1.5">
-            <MessageSquare className="w-4 h-4 text-slate-400" />
-            <span>24/7 Demo Support</span>
+          <div className="flex items-center gap-2">
+            <div className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+            <span className="font-medium text-slate-700">Support Hours: 24/7 Live Concierge</span>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-semibold transition cursor-pointer"
+            className="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-semibold transition cursor-pointer text-xs"
           >
             Close
           </button>

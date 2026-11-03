@@ -8,11 +8,13 @@ import { DeliveryCard } from './components/DeliveryCard';
 import { SkeletonLoader } from './components/SkeletonLoader';
 import { ErrorAlert } from './components/ErrorAlert';
 import { SupportModal } from './components/SupportModal';
-import { SimulationHub } from './components/SimulationHub';
+import { ReviewerSandbox } from './components/ReviewerSandbox';
 import { CourierLiveMap } from './components/CourierLiveMap';
 import { DeliveryInstructionsCard } from './components/DeliveryInstructionsCard';
+import { NotificationPreferencesCard } from './components/NotificationPreferencesCard';
 import { CancelOrderModal } from './components/CancelOrderModal';
 import { CreateOrderModal } from './components/CreateOrderModal';
+import { InvoiceModal } from './components/InvoiceModal';
 import { api, AppApiError } from './services/api';
 import { Order, DemoOrderSummary, OrderStatus, CreateOrderPayload } from './types';
 import { PackageOpen, Sparkles, Bell } from 'lucide-react';
@@ -24,6 +26,7 @@ export const App: React.FC = () => {
   const [error, setError] = useState<AppApiError | Error | null>(null);
   const [demoSummaries, setDemoSummaries] = useState<DemoOrderSummary[]>([]);
   const [isHelpOpen, setIsHelpOpen] = useState<boolean>(false);
+  const [isInvoiceOpen, setIsInvoiceOpen] = useState<boolean>(false);
   const [isCancelModalOpen, setIsCancelModalOpen] = useState<boolean>(false);
   const [isCreateModalOpen, setIsCreateModalOpen] = useState<boolean>(false);
   const [liveToast, setLiveToast] = useState<string | null>(null);
@@ -34,7 +37,7 @@ export const App: React.FC = () => {
     verificationType: 'email' | 'phone' | 'postalCode' | 'auto';
   } | null>(null);
 
-  // Load demo order summaries on initial load
+  // Load sample order summaries on initial load
   const loadDemoSummaries = useCallback(() => {
     api.fetchDemoOrders().then((demos) => {
       setDemoSummaries(demos);
@@ -62,7 +65,7 @@ export const App: React.FC = () => {
 
     const unsubscribe = api.subscribeToOrder(order.id, (updatedOrder) => {
       setOrder(updatedOrder);
-      setLiveToast(`Order status synced live: ${updatedOrder.status.toUpperCase()}`);
+      setLiveToast(`Shipment status updated: ${updatedOrder.status.toUpperCase()}`);
       setTimeout(() => setLiveToast(null), 4000);
       loadDemoSummaries();
     });
@@ -116,14 +119,13 @@ export const App: React.FC = () => {
     }
   };
 
-  // Dynamic order actions
   const handleAdvance = async () => {
     if (!order) return;
     setIsAdvancing(true);
     try {
       const updated = await api.advanceOrder(order.id);
       setOrder(updated);
-      setLiveToast(`Milestone reached: ${updated.status.toUpperCase()}`);
+      setLiveToast(`Milestone updated: ${updated.status.toUpperCase()}`);
       setTimeout(() => setLiveToast(null), 3000);
       loadDemoSummaries();
     } catch (e: any) {
@@ -151,7 +153,7 @@ export const App: React.FC = () => {
     try {
       const restored = await api.resetOrder(order.id);
       setOrder(restored);
-      setLiveToast('Demo order reset to initial state.');
+      setLiveToast('Order state restored.');
       setTimeout(() => setLiveToast(null), 3000);
       loadDemoSummaries();
     } catch (e: any) {
@@ -163,7 +165,7 @@ export const App: React.FC = () => {
     if (!order) return;
     const updated = await api.updateDeliveryInstructions(order.id, instructions);
     setOrder(updated);
-    setLiveToast('Delivery instructions updated with courier!');
+    setLiveToast('Delivery instructions dispatched to driver!');
     setTimeout(() => setLiveToast(null), 3000);
   };
 
@@ -171,7 +173,7 @@ export const App: React.FC = () => {
     if (!order) return;
     const updated = await api.cancelOrder(order.id, reason);
     setOrder(updated);
-    setLiveToast('Order cancelled successfully.');
+    setLiveToast('Order cancellation confirmed.');
     setTimeout(() => setLiveToast(null), 3500);
     loadDemoSummaries();
   };
@@ -184,7 +186,7 @@ export const App: React.FC = () => {
 
   const handleOrderCreated = (newOrder: Order) => {
     setOrder(newOrder);
-    setLiveToast(`Order ${newOrder.id} created successfully!`);
+    setLiveToast(`Order ${newOrder.id} placed successfully!`);
     setTimeout(() => setLiveToast(null), 3500);
 
     const newUrl = new URL(window.location.href);
@@ -193,9 +195,19 @@ export const App: React.FC = () => {
     window.history.pushState({}, '', newUrl.toString());
   };
 
+  const handleTriggerError = (type: '404' | '403' | '500') => {
+    if (type === '404') {
+      handleLookup('ORD-NON-EXISTENT-404', 'sarah.jenkins@example.com', 'email');
+    } else if (type === '403') {
+      handleLookup('ORD-7821-DEL', 'unauthorized.user@gmail.com', 'email');
+    } else {
+      handleLookup('ORD-7821-DEL', 'sarah.jenkins@example.com', 'email', true);
+    }
+  };
+
   return (
     <div className="min-h-screen bg-slate-50 flex flex-col selection:bg-brand-500 selection:text-white">
-      {/* Sticky Navigation */}
+      {/* Sticky Navigation Bar */}
       <Navbar
         onReset={handleReset}
         onOpenHelp={() => setIsHelpOpen(true)}
@@ -205,7 +217,7 @@ export const App: React.FC = () => {
 
       {/* Floating Live Sync Toast */}
       {liveToast && (
-        <div className="fixed bottom-6 right-6 z-50 animate-fadeIn">
+        <div className="fixed bottom-6 left-6 z-50 animate-fadeIn no-print">
           <div className="flex items-center gap-2.5 px-4 py-3 rounded-2xl bg-slate-900 text-white shadow-xl border border-slate-700 text-xs font-semibold">
             <Bell className="w-4 h-4 text-brand-400 animate-bounce" />
             <span>{liveToast}</span>
@@ -224,7 +236,6 @@ export const App: React.FC = () => {
             <ErrorAlert
               error={error}
               onRetry={handleRetry}
-              onTryDemo={(orderId, email) => handleLookup(orderId, email, 'email')}
               onClear={() => setError(null)}
             />
             <LookupForm
@@ -249,20 +260,12 @@ export const App: React.FC = () => {
         {/* Active Order View */}
         {!isLoading && order && (
           <div className="space-y-6 animate-fadeIn">
-            {/* Dynamic Interactive Simulation Hub */}
-            <SimulationHub
-              order={order}
-              onAdvance={handleAdvance}
-              onSetStatus={handleSetStatus}
-              onReset={handleResetDemo}
-              isAdvancing={isAdvancing}
-            />
-
             {/* Header Identity & Status */}
             <OrderHeader
               order={order}
               onBack={handleReset}
               onRequestCancel={() => setIsCancelModalOpen(true)}
+              onOpenInvoice={() => setIsInvoiceOpen(true)}
             />
 
             {/* Progression Timeline */}
@@ -283,7 +286,7 @@ export const App: React.FC = () => {
 
             {/* Responsive Split Details */}
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
-              {/* Order Items & Pricing Breakdown */}
+              {/* Left Column: Order Items & Pricing Breakdown (2 columns on lg) */}
               <div className="lg:col-span-2">
                 <OrderItems
                   items={order.items}
@@ -292,7 +295,7 @@ export const App: React.FC = () => {
                 />
               </div>
 
-              {/* Delivery, Address & Real-time Instruction Editor */}
+              {/* Right Column: Delivery, Address, Instructions, Notifications */}
               <div className="lg:col-span-1 space-y-6">
                 <DeliveryCard
                   delivery={order.delivery}
@@ -300,19 +303,25 @@ export const App: React.FC = () => {
                   notes={order.notes}
                 />
 
-                {/* Real-Time Editable Courier Instructions */}
+                {/* Delivery Instructions Editor */}
                 <DeliveryInstructionsCard
                   currentInstructions={order.delivery.deliveryInstructions}
                   onSave={handleSaveInstructions}
                 />
 
+                {/* Notification Preferences */}
+                <NotificationPreferencesCard
+                  customerPhone={order.customer.phone}
+                  customerEmail={order.customer.email}
+                />
+
                 {/* Need Help Card */}
                 <div className="bg-slate-100 rounded-3xl border border-slate-200/80 p-5 text-center space-y-2">
                   <h4 className="text-xs font-bold text-slate-800 uppercase tracking-wider">
-                    Questions about your delivery?
+                    Need assistance with this order?
                   </h4>
                   <p className="text-xs text-slate-500">
-                    Our team is here to assist with address changes, courier inquiries, or order adjustments.
+                    Our concierge support team is available 24/7 for address modifications, carrier queries, or returns.
                   </p>
                   <button
                     type="button"
@@ -320,7 +329,7 @@ export const App: React.FC = () => {
                     className="inline-flex items-center gap-1.5 text-xs font-semibold text-brand-700 hover:text-brand-800 bg-white px-3.5 py-2 rounded-xl border border-slate-200 shadow-sm transition hover:shadow cursor-pointer"
                   >
                     <Sparkles className="w-3.5 h-3.5 text-brand-600" />
-                    <span>Contact Support</span>
+                    <span>Contact Concierge Support</span>
                   </button>
                 </div>
               </div>
@@ -329,21 +338,35 @@ export const App: React.FC = () => {
         )}
       </main>
 
+      {/* Reviewer Toolkit Drawer (Discreet floating widget for assessment evaluation) */}
+      <ReviewerSandbox
+        currentOrder={order}
+        sampleOrders={demoSummaries}
+        onSelectOrder={(orderId, email) => handleLookup(orderId, email, 'email')}
+        onAdvanceStage={handleAdvance}
+        onSetStatus={handleSetStatus}
+        onResetOrder={handleResetDemo}
+        onOpenCreateOrder={() => setIsCreateModalOpen(true)}
+        onTriggerError={handleTriggerError}
+        isAdvancing={isAdvancing}
+      />
+
       {/* Footer */}
       <footer className="mt-auto border-t border-slate-200 bg-white/60 py-6 text-center text-xs text-slate-400 no-print">
         <div className="max-w-5xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-3">
           <div className="flex items-center gap-2">
             <PackageOpen className="w-4 h-4 text-slate-400" />
-            <span className="font-semibold text-slate-600">Dukanoo Order Tracking Demo</span>
+            <span className="font-semibold text-slate-600">Dukanoo Order Tracking</span>
           </div>
           <p>
-            Assessment Project • React.js + Node.js + Express.js + PostgreSQL • Real-Time Engine
+            Customer Order Tracking & Integration Platform • React.js • Node.js • Express • PostgreSQL
           </p>
         </div>
       </footer>
 
       {/* Modals */}
       <SupportModal isOpen={isHelpOpen} onClose={() => setIsHelpOpen(false)} />
+      <InvoiceModal isOpen={isInvoiceOpen} order={order} onClose={() => setIsInvoiceOpen(false)} />
       {order && (
         <CancelOrderModal
           isOpen={isCancelModalOpen}

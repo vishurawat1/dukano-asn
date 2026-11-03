@@ -1,9 +1,9 @@
 import React, { useState, useEffect } from 'react';
-import { Search, Mail, Phone, MapPin, Sparkles, X, ArrowRight, Loader2, Bug, CheckCircle2, Clock, Truck } from 'lucide-react';
+import { Search, Mail, Phone, MapPin, X, ArrowRight, Loader2, ShieldCheck, CheckCircle2, Clock, Truck, HelpCircle } from 'lucide-react';
 import { DemoOrderSummary } from '../types';
 
 interface LookupFormProps {
-  onLookup: (orderId: string, verificationValue: string, verificationType: 'email' | 'phone' | 'postalCode' | 'auto', simulateError?: boolean) => void;
+  onLookup: (orderId: string, verificationValue: string, verificationType: 'email' | 'phone' | 'postalCode' | 'auto') => void;
   isLoading: boolean;
   demoSummaries: DemoOrderSummary[];
   initialOrderId?: string;
@@ -49,27 +49,26 @@ export const LookupForm: React.FC<LookupFormProps> = ({
     onLookup(orderId.trim(), verificationValue.trim(), verificationType);
   };
 
-  const fillDemo = (demo: DemoOrderSummary, type: 'email' | 'phone' = 'email') => {
-    setOrderId(demo.orderId);
-    setVerificationType(type);
-    const value = type === 'email' ? demo.email : demo.phone;
-    setVerificationValue(value);
+  const selectSampleOrder = (sample: DemoOrderSummary) => {
+    setOrderId(sample.orderId);
+    setVerificationType('email');
+    setVerificationValue(sample.email);
     setValidationErrors({});
-    onLookup(demo.orderId, value, type);
+    onLookup(sample.orderId, sample.email, 'email');
   };
 
   const getStatusBadge = (status: string) => {
     switch (status) {
       case 'delivered':
-        return { label: 'Delivered', bg: 'bg-emerald-100 text-emerald-800 border-emerald-200', icon: CheckCircle2 };
+        return { label: 'Delivered', bg: 'bg-emerald-50 text-emerald-800 border-emerald-200', icon: CheckCircle2 };
       case 'dispatched':
-        return { label: 'Dispatched', bg: 'bg-blue-100 text-blue-800 border-blue-200', icon: Truck };
+        return { label: 'In Transit', bg: 'bg-blue-50 text-blue-800 border-blue-200', icon: Truck };
       case 'preparing':
-        return { label: 'Preparing', bg: 'bg-amber-100 text-amber-800 border-amber-200', icon: Clock };
+        return { label: 'Packaging', bg: 'bg-amber-50 text-amber-800 border-amber-200', icon: Clock };
       case 'confirmed':
-        return { label: 'Confirmed', bg: 'bg-indigo-100 text-indigo-800 border-indigo-200', icon: CheckCircle2 };
+        return { label: 'Confirmed', bg: 'bg-indigo-50 text-indigo-800 border-indigo-200', icon: CheckCircle2 };
       case 'pending':
-        return { label: 'Pending', bg: 'bg-slate-100 text-slate-800 border-slate-200', icon: Clock };
+        return { label: 'Processing', bg: 'bg-slate-100 text-slate-800 border-slate-200', icon: Clock };
       default:
         return { label: status, bg: 'bg-slate-100 text-slate-800 border-slate-200', icon: Clock };
     }
@@ -77,27 +76,33 @@ export const LookupForm: React.FC<LookupFormProps> = ({
 
   return (
     <div className="w-full max-w-2xl mx-auto space-y-8 animate-fadeIn">
-      {/* Main Lookup Card */}
-      <div className="bg-white rounded-3xl border border-slate-200 shadow-xl shadow-slate-200/50 p-6 sm:p-8 transition-all">
+      {/* Customer-Facing Tracking Card */}
+      <div className="bg-white rounded-3xl border border-slate-200/90 shadow-xl shadow-slate-200/40 p-6 sm:p-10 transition-all">
         <div className="text-center max-w-lg mx-auto mb-8">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-brand-50 text-brand-700 border border-brand-200 text-xs font-semibold mb-3">
-            <Sparkles className="w-3.5 h-3.5 text-brand-600" />
-            <span>Real-Time Order Tracking</span>
+          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-100 text-slate-700 text-xs font-semibold mb-3 border border-slate-200">
+            <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
+            <span>Official Carrier Tracking</span>
           </div>
           <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
-            Track Your Order
+            Track Your Shipment
           </h1>
-          <p className="mt-2 text-sm text-slate-500">
-            Enter your order ID and verification method to view live status updates, delivery timeline, and item details.
+          <p className="mt-2 text-sm text-slate-500 leading-relaxed">
+            Enter your order number and billing contact info below to view live carrier location, delivery timeline, and package breakdown.
           </p>
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-5">
           {/* Order ID Input */}
           <div>
-            <label htmlFor="orderId" className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
-              Demo Order ID <span className="text-rose-500">*</span>
-            </label>
+            <div className="flex items-center justify-between mb-1.5">
+              <label htmlFor="orderId" className="block text-xs font-bold uppercase tracking-wider text-slate-700">
+                Order Number <span className="text-rose-500">*</span>
+              </label>
+              <span className="text-[11px] text-slate-400 flex items-center gap-1">
+                <HelpCircle className="w-3 h-3" />
+                Found in your confirmation receipt
+              </span>
+            </div>
             <div className="relative">
               <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
                 <Search className="w-5 h-5" />
@@ -125,7 +130,7 @@ export const LookupForm: React.FC<LookupFormProps> = ({
                 <button
                   type="button"
                   onClick={() => setOrderId('')}
-                  className="absolute inset-y-0 right-0 pr-3.5 flex items-center text-slate-400 hover:text-slate-600"
+                  className="absolute inset-y-0 right-0 pr-3.5 flex items-center text-slate-400 hover:text-slate-600 cursor-pointer"
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -140,7 +145,7 @@ export const LookupForm: React.FC<LookupFormProps> = ({
           <div>
             <div className="flex items-center justify-between mb-1.5">
               <label htmlFor="verificationValue" className="text-xs font-bold uppercase tracking-wider text-slate-700">
-                Verification Method <span className="text-rose-500">*</span>
+                Billing Verification <span className="text-rose-500">*</span>
               </label>
               <div className="flex items-center gap-1 bg-slate-100 p-0.5 rounded-lg border border-slate-200">
                 <button
@@ -149,7 +154,7 @@ export const LookupForm: React.FC<LookupFormProps> = ({
                     setVerificationType('email');
                     setValidationErrors({});
                   }}
-                  className={`text-[11px] font-semibold px-2.5 py-1 rounded-md transition ${
+                  className={`text-[11px] font-semibold px-2.5 py-1 rounded-md transition cursor-pointer ${
                     verificationType === 'email'
                       ? 'bg-white text-slate-900 shadow-sm'
                       : 'text-slate-500 hover:text-slate-900'
@@ -163,7 +168,7 @@ export const LookupForm: React.FC<LookupFormProps> = ({
                     setVerificationType('phone');
                     setValidationErrors({});
                   }}
-                  className={`text-[11px] font-semibold px-2.5 py-1 rounded-md transition ${
+                  className={`text-[11px] font-semibold px-2.5 py-1 rounded-md transition cursor-pointer ${
                     verificationType === 'phone'
                       ? 'bg-white text-slate-900 shadow-sm'
                       : 'text-slate-500 hover:text-slate-900'
@@ -177,13 +182,13 @@ export const LookupForm: React.FC<LookupFormProps> = ({
                     setVerificationType('postalCode');
                     setValidationErrors({});
                   }}
-                  className={`text-[11px] font-semibold px-2.5 py-1 rounded-md transition ${
+                  className={`text-[11px] font-semibold px-2.5 py-1 rounded-md transition cursor-pointer ${
                     verificationType === 'postalCode'
                       ? 'bg-white text-slate-900 shadow-sm'
                       : 'text-slate-500 hover:text-slate-900'
                   }`}
                 >
-                  ZIP
+                  ZIP Code
                 </button>
               </div>
             </div>
@@ -222,7 +227,7 @@ export const LookupForm: React.FC<LookupFormProps> = ({
                 <button
                   type="button"
                   onClick={() => setVerificationValue('')}
-                  className="absolute inset-y-0 right-0 pr-3.5 flex items-center text-slate-400 hover:text-slate-600"
+                  className="absolute inset-y-0 right-0 pr-3.5 flex items-center text-slate-400 hover:text-slate-600 cursor-pointer"
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -242,96 +247,77 @@ export const LookupForm: React.FC<LookupFormProps> = ({
             {isLoading ? (
               <>
                 <Loader2 className="w-4 h-4 animate-spin text-white" />
-                <span>Retrieving Order Data...</span>
+                <span>Locating Shipment Records...</span>
               </>
             ) : (
               <>
-                <span>View Order Progress</span>
+                <span>Track Package</span>
                 <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-1" />
               </>
             )}
           </button>
         </form>
+
+        <div className="mt-6 pt-5 border-t border-slate-100 flex items-center justify-between text-xs text-slate-400">
+          <span className="flex items-center gap-1">
+            <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
+            256-bit SSL Encrypted Connection
+          </span>
+          <span>Updated in Real-Time</span>
+        </div>
       </div>
 
-      {/* Demo Order Selectors */}
-      <div className="bg-slate-100/90 rounded-3xl border border-slate-200/80 p-5 sm:p-6 space-y-4">
+      {/* Sample Orders for Quick Reference */}
+      <div className="bg-slate-100/90 rounded-3xl border border-slate-200/80 p-5 sm:p-6 space-y-3">
         <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <Sparkles className="w-4 h-4 text-brand-600" />
+          <div>
             <h2 className="text-xs font-bold uppercase tracking-wider text-slate-700">
-              Instant Demo Orders (Click to Test)
+              Sample Orders for Evaluation
             </h2>
+            <p className="text-[11px] text-slate-500">
+              Click any sample order below to immediately evaluate its progression and details.
+            </p>
           </div>
-          <span className="text-[11px] text-slate-500 font-medium hidden sm:inline">
-            5 Stages Available
+          <span className="text-[11px] text-slate-500 font-mono font-medium hidden sm:inline">
+            5 Test Cases
           </span>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-          {demoSummaries.map((demo) => {
-            const badge = getStatusBadge(demo.status);
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
+          {demoSummaries.map((sample) => {
+            const badge = getStatusBadge(sample.status);
             const Icon = badge.icon;
-            const isSelected = orderId === demo.orderId;
+            const isSelected = orderId === sample.orderId;
 
             return (
               <button
-                key={demo.orderId}
+                key={sample.orderId}
                 type="button"
-                onClick={() => fillDemo(demo, 'email')}
+                onClick={() => selectSampleOrder(sample)}
                 className={`text-left p-3.5 rounded-2xl border transition-all cursor-pointer flex flex-col justify-between ${
                   isSelected
                     ? 'bg-white border-brand-500 shadow-md ring-2 ring-brand-500/20'
                     : 'bg-white/80 hover:bg-white border-slate-200 hover:border-slate-300 shadow-sm'
                 }`}
               >
-                <div className="flex items-center justify-between w-full mb-2">
+                <div className="flex items-center justify-between w-full mb-1.5">
                   <span className="font-mono font-bold text-xs text-slate-900">
-                    {demo.orderId}
+                    {sample.orderId}
                   </span>
                   <span className={`inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full border ${badge.bg}`}>
                     <Icon className="w-3 h-3" />
                     {badge.label}
                   </span>
                 </div>
-                <div className="text-xs text-slate-500 truncate mb-1">
-                  Customer: <span className="text-slate-800 font-medium">{demo.customerName}</span>
+                <div className="text-xs text-slate-600 truncate">
+                  Recipient: <strong className="text-slate-800">{sample.customerName}</strong>
                 </div>
-                <div className="text-[11px] text-slate-400 font-mono truncate">
-                  {demo.email}
+                <div className="text-[11px] text-slate-400 font-mono truncate mt-0.5">
+                  {sample.email}
                 </div>
               </button>
             );
           })}
-        </div>
-
-        {/* QA Edge Case Buttons */}
-        <div className="pt-3 border-t border-slate-200/60 flex flex-wrap items-center gap-2">
-          <span className="text-[11px] font-semibold text-slate-500 flex items-center gap-1">
-            <Bug className="w-3.5 h-3.5 text-slate-400" />
-            Test Error States:
-          </span>
-          <button
-            type="button"
-            onClick={() => onLookup('ORD-NON-EXISTENT-404', 'sarah.jenkins@example.com', 'email')}
-            className="text-[11px] font-medium px-2.5 py-1 rounded-lg bg-white border border-slate-200 hover:border-amber-300 hover:bg-amber-50 text-slate-700 transition"
-          >
-            404 Not Found
-          </button>
-          <button
-            type="button"
-            onClick={() => onLookup('ORD-7821-DEL', 'wrong.customer@gmail.com', 'email')}
-            className="text-[11px] font-medium px-2.5 py-1 rounded-lg bg-white border border-slate-200 hover:border-rose-300 hover:bg-rose-50 text-slate-700 transition"
-          >
-            403 Bad Verification
-          </button>
-          <button
-            type="button"
-            onClick={() => onLookup('ORD-7821-DEL', 'sarah.jenkins@example.com', 'email', true)}
-            className="text-[11px] font-medium px-2.5 py-1 rounded-lg bg-white border border-slate-200 hover:border-red-300 hover:bg-red-50 text-slate-700 transition"
-          >
-            500 Server Error
-          </button>
         </div>
       </div>
     </div>

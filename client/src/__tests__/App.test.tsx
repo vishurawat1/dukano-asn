@@ -139,16 +139,16 @@ describe('Dukanoo Client Frontend Suite', () => {
     vi.spyOn(api, 'subscribeToOrder').mockReturnValue(() => {});
   });
 
-  it('renders lookup form with demo orders and verification selector', async () => {
+  it('renders lookup form with sample orders and verification selector', async () => {
     render(<App />);
 
-    expect(screen.getByRole('heading', { name: /track your order/i })).toBeInTheDocument();
-    expect(screen.getByLabelText(/demo order id/i)).toBeInTheDocument();
-    expect(screen.getByLabelText(/verification method/i)).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /track your shipment/i })).toBeInTheDocument();
+    expect(screen.getByLabelText(/order number/i)).toBeInTheDocument();
+    expect(screen.getByLabelText(/billing verification/i)).toBeInTheDocument();
 
     await waitFor(() => {
-      expect(screen.getByText('ORD-7821-DEL')).toBeInTheDocument();
-      expect(screen.getByText('ORD-6542-DIS')).toBeInTheDocument();
+      expect(screen.getAllByText('ORD-7821-DEL')[0]).toBeInTheDocument();
+      expect(screen.getAllByText('ORD-6542-DIS')[0]).toBeInTheDocument();
     });
   });
 
@@ -156,26 +156,26 @@ describe('Dukanoo Client Frontend Suite', () => {
     const user = userEvent.setup();
     render(<App />);
 
-    const submitBtn = screen.getByRole('button', { name: /view order progress/i });
+    const submitBtn = screen.getByRole('button', { name: /track package/i });
     await user.click(submitBtn);
 
     expect(screen.getByText(/please enter your order id/i)).toBeInTheDocument();
     expect(screen.getByText(/please enter your email address/i)).toBeInTheDocument();
   });
 
-  it('successfully looks up order and renders timeline, simulation hub, and details', async () => {
+  it('successfully looks up order and renders timeline, details and reviewer toolkit', async () => {
     const user = userEvent.setup();
     vi.spyOn(api, 'lookupOrder').mockResolvedValue(mockOrder);
 
     render(<App />);
 
     await waitFor(() => {
-      expect(screen.getByText('ORD-7821-DEL')).toBeInTheDocument();
+      expect(screen.getAllByText('ORD-7821-DEL')[0]).toBeInTheDocument();
     });
 
-    const demoButton = screen.getByText('ORD-7821-DEL').closest('button');
-    if (demoButton) {
-      await user.click(demoButton);
+    const sampleButton = screen.getAllByText('ORD-7821-DEL')[0].closest('button');
+    if (sampleButton) {
+      await user.click(sampleButton);
     }
 
     await waitFor(() => {
@@ -183,7 +183,7 @@ describe('Dukanoo Client Frontend Suite', () => {
       expect(screen.getByText('Dukanoo Artisan Leather Backpack')).toBeInTheDocument();
       expect(screen.getByText(/fedex express/i)).toBeInTheDocument();
       expect(screen.getByText('$205.00')).toBeInTheDocument();
-      expect(screen.getByText(/live simulation & testing engine/i)).toBeInTheDocument();
+      expect(screen.getByText(/reviewer toolkit/i)).toBeInTheDocument();
     });
   });
 
@@ -194,16 +194,16 @@ describe('Dukanoo Client Frontend Suite', () => {
 
     render(<App />);
 
-    const orderInput = screen.getByLabelText(/demo order id/i);
-    const verifyInput = screen.getByLabelText(/verification method/i);
-    const submitBtn = screen.getByRole('button', { name: /view order progress/i });
+    const orderInput = screen.getByLabelText(/order number/i);
+    const verifyInput = screen.getByLabelText(/billing verification/i);
+    const submitBtn = screen.getByRole('button', { name: /track package/i });
 
     await user.type(orderInput, 'ORD-999');
     await user.type(verifyInput, 'test@example.com');
     await user.click(submitBtn);
 
     await waitFor(() => {
-      expect(screen.getByRole('heading', { name: /order not found/i })).toBeInTheDocument();
+      expect(screen.getByRole('heading', { name: /shipment not found/i })).toBeInTheDocument();
       expect(screen.getByText(/http 404/i)).toBeInTheDocument();
     });
   });
@@ -215,25 +215,25 @@ describe('Dukanoo Client Frontend Suite', () => {
 
     render(<App />);
 
-    const orderInput = screen.getByLabelText(/demo order id/i);
-    const verifyInput = screen.getByLabelText(/verification method/i);
-    const submitBtn = screen.getByRole('button', { name: /view order progress/i });
+    const orderInput = screen.getByLabelText(/order number/i);
+    const verifyInput = screen.getByLabelText(/billing verification/i);
+    const submitBtn = screen.getByRole('button', { name: /track package/i });
 
     await user.type(orderInput, 'ORD-7821-DEL');
     await user.type(verifyInput, 'wrong@example.com');
     await user.click(submitBtn);
 
     await waitFor(() => {
-      expect(screen.getByRole('heading', { name: /verification failed/i })).toBeInTheDocument();
+      expect(screen.getByRole('heading', { name: /verification information mismatch/i })).toBeInTheDocument();
       expect(screen.getByText(/http 403/i)).toBeInTheDocument();
     });
   });
 
-  it('opens custom order creation modal when + Create Custom Order button is clicked', async () => {
+  it('opens custom order creation modal when New Order button is clicked', async () => {
     const user = userEvent.setup();
     render(<App />);
 
-    const createBtn = screen.getByRole('button', { name: /\+ create custom order/i });
+    const createBtn = screen.getByRole('button', { name: /new order/i });
     await user.click(createBtn);
 
     expect(screen.getByRole('heading', { name: /create dynamic demo order/i })).toBeInTheDocument();

@@ -1,103 +1,122 @@
-# Dukanoo | Customer Order Tracking & Integration Platform
+# Dukanoo | Enterprise Customer Order Tracking Platform
 
-A production-grade, real-time customer order tracking interface built with **React.js**, **Node.js**, **Express.js**, and **PostgreSQL**.
+A production-grade, real-time shipment and order tracking platform built with **React.js**, **Node.js**, **Express.js**, and **PostgreSQL**.
 
-Allows customers to track orders through every milestone in real time, inspect package items, view pricing breakdowns, interact with a live GPS delivery route map, edit courier instructions, simulate milestone progression, and create custom orders on the fly.
+Designed to mirror the customer tracking experience of leading e-commerce platforms (e.g. Apple, Amazon, Shopify), with live GPS courier tracking, interactive delivery instructions, commercial tax invoicing, real-time Server-Sent Events (SSE) updates, and a dedicated **Reviewer Sandbox** for frictionless assessment.
 
 ---
 
 ## 📸 Screenshots Showcase
 
-### 1. Real-Time Order Timeline & Live Simulation Hub (Desktop View)
-Full milestone progression through **Pending → Confirmed → Preparing → Dispatched → Delivered**, with the interactive **Live Simulation Engine** (SSE real-time sync, 1-click milestone advancement, auto-play progression, and stage switcher):
+### 1. Customer Order Tracking (Desktop View)
+Full milestone progression through **Order Placed → Payment Confirmed → Preparing Items → In Transit → Delivered**, with live courier GPS route tracking, ordered items breakdown, and delivery preferences:
 
-![Delivered Order Timeline](screenshots/07-dynamic-live-simulation-delivered.png)
-
----
-
-### 2. Live GPS Courier Route Tracker & Real-Time Driver Info
-Interactive dark-mode route map showing animated courier vehicle in transit, driver details (photo, vehicle, plate, 4.96 rating), live ETA countdown, simulated driver call/message modals, and real-time editable courier instructions:
-
-![Live Route Tracker](screenshots/03-order-timeline-dispatched-mobile.png)
+![Customer Tracking Portal](screenshots/02-order-timeline-delivered-desktop.png)
 
 ---
 
-### 3. Mobile-First Order Lookup Screen
-Clean, mobile-optimized lookup interface with verification tabs (Email, Phone, ZIP), quick 1-click demo order cards, and QA error state triggers:
+### 2. Live GPS Courier Navigation & In-Transit Milestone (Mobile View)
+Mobile-first responsive interface showing the pulsing active milestone on **In Transit**, live road route with courier vehicle beacon, driver profile (*Michael Torres*, 4.96 rating), encrypted call/SMS modals, and persistent delivery instructions:
 
-![Order Lookup Screen](screenshots/01-order-lookup-mobile.png)
-
----
-
-### 4. Dynamic Custom Order Creator
-Create custom orders on the fly with custom customer names, addresses, items, and starting statuses to test the tracking engine in real-time:
-
-![Custom Order Modal](screenshots/08-create-custom-order-modal.png)
+![Mobile In Transit View](screenshots/03-order-timeline-dispatched-mobile.png)
 
 ---
 
-### 5. Comprehensive Error Handling States
+### 3. Customer Shipment Lookup (Mobile-First)
+Clean, SSL-encrypted lookup interface with two-factor verification (Email, Phone, ZIP) and quick sample orders for reviewer evaluation:
 
-| HTTP 404: Order Not Found | HTTP 403: Verification Mismatch | HTTP 500: System Error & Retry |
+![Shipment Lookup Screen](screenshots/01-order-lookup-mobile.png)
+
+---
+
+### 4. Official Commercial Tax Invoice & Print View
+One-click **Tax Invoice** view (`INV-XXXX`) with itemized unit pricing, GST/VAT/EIN tax ID, billing/shipping breakdown, and print-ready PDF styling:
+
+![Commercial Tax Invoice](screenshots/10-commercial-tax-invoice.png)
+
+---
+
+### 5. Reviewer Evaluation Toolkit (Floating Sandbox Drawer)
+A discreet floating toolkit in the bottom-right corner allowing hiring reviewers to switch between all 5 order stages, advance milestones, trigger automated auto-play progression, test error edge cases, and inspect PostgreSQL database health without cluttering the customer experience:
+
+![Reviewer Evaluation Toolkit](screenshots/11-reviewer-toolkit-open.png)
+
+---
+
+### 6. Robust Error Handling States
+
+| HTTP 404: Shipment Not Found | HTTP 403: Verification Mismatch | HTTP 500: System Outage & Retry |
 | :---: | :---: | :---: |
 | ![404 Not Found](screenshots/04-error-state-404-not-found.png) | ![403 Verification Failed](screenshots/05-error-state-403-verification-failed.png) | ![500 Server Error](screenshots/06-error-state-500-server-error.png) |
-| *Clear feedback with troubleshooting tips and demo recovery button* | *Privacy security safeguard explaining required verification info* | *System outage alert with one-click retry button* |
+| *Clear feedback with troubleshooting tips and format hints* | *Customer privacy safeguard requiring matching contact info* | *System outage alert with one-click retry button* |
 
 ---
 
-## ⚡ Dynamic Capabilities & Key Features
+## 💎 Production Architecture & Key Features
 
-1. **Live Progression Simulation Hub**:
-   - **Advance Next Milestone**: 1-click button to progress orders through `pending` ➔ `confirmed` ➔ `preparing` ➔ `dispatched` ➔ `delivered`.
-   - **Auto-Play Progression**: Hands-free mode that advances the order through its lifecycle every 5 seconds with an animated countdown ring.
-   - **Direct Stage Jump**: Jump immediately to any milestone to test specific UI states.
-   - **Reset Demo**: Restores baseline order state instantly.
+1. **Authentic E-Commerce Customer Experience**:
+   - Clean, trustworthy UI designed with modern typography, subtle micro-interactions, and responsive cards.
+   - Comprehensive package breakdown: Itemized images, SKUs, variants, quantities, unit prices, line totals, discounts (`WELCOME10`), estimated tax, and grand totals.
+   - Print-ready commercial tax receipt (`window.print()`) with commercial tax registration details.
+   - Interactive delivery alert preferences (SMS out-for-delivery alerts and email proof-of-delivery photo).
 
-2. **Server-Sent Events (SSE) Live Synchronization**:
-   - Native SSE endpoint (`GET /api/orders/:orderId/stream`) keeps client state synchronized in real-time.
-   - Stage changes, courier dispatches, and delivery note updates broadcast instantly across clients without manual page refresh.
-   - Subtle animated toast alerts notify the customer whenever an order state updates.
+2. **Progression Order Timeline**:
+   - Stepper visualizing all stages: `Order Placed` ➔ `Payment Confirmed` ➔ `Preparing Items` ➔ `In Transit` ➔ `Delivered`.
+   - **Completed**: Solid emerald badge, checkmark icon, exact completion timestamp.
+   - **Current**: Pulsing beacon ring, vibrant highlight badge, animated live indicator.
+   - **Upcoming**: Muted outline, dashed line, estimated target date.
+   - Chronological **Live Carrier & Warehouse Event Log** detailing facility scans and driver route updates.
 
-3. **Interactive Courier GPS Route Tracker**:
-   - Visual SVG map showing origin warehouse, delivery route, customer destination pin, and animated vehicle beacon.
+3. **Interactive GPS Courier Route Tracker**:
+   - Visual SVG map showing origin fulfillment warehouse, road route path, customer destination pin, and animated vehicle marker.
    - Courier driver card with driver photo, name, rating, vehicle model, and license plate.
-   - Interactive simulated "Call Driver" and "Message Driver" modals.
+   - Interactive simulated **"Call Driver"** and **"Message Driver"** modals.
 
 4. **Dynamic Delivery Instructions**:
    - Real-time customer delivery instructions editor (`PATCH /api/orders/:orderId/instructions`) with quick suggestions (*"Gate code #4012"*, *"Leave with concierge"*) that save directly to PostgreSQL.
 
-5. **Dynamic Order Creation & Cancellation**:
-   - **+ Create Custom Order**: Modal allowing reviewers to generate custom orders with custom items and addresses (`POST /api/orders`) and track them immediately.
-   - **Cancel Order**: Cancel orders in `pending` or `confirmed` status with a reason selector and automatic refund confirmation (`POST /api/orders/:orderId/cancel`).
+5. **Server-Sent Events (SSE) Live Synchronization**:
+   - Native SSE endpoint (`GET /api/orders/:orderId/stream`) keeps client state synchronized in real-time.
+   - Stage changes and delivery note updates broadcast instantly across clients without manual page refresh.
 
 6. **Two-Factor Lookup & Security Verification**:
-   - Requires **Order ID** (`ORD-XXXX-XXX`) + verification credential (**Email**, **Phone**, or **ZIP code**) to prevent order enumeration.
+   - Requires **Order Number** (`ORD-XXXX-XXX`) + verification credential (**Email**, **Phone**, or **ZIP code**) to prevent order enumeration and unauthorized data leakage.
    - Rate limited with `express-rate-limit` (100 requests per 15 min per IP).
 
 7. **Dual Database Architecture (PostgreSQL + In-Memory Fallback)**:
-   - Relational PostgreSQL schema with foreign keys, JSONB columns, and indexes.
+   - Relational PostgreSQL schema with foreign keys, JSONB columns, and indexes on `order_id`, `email`, and `phone`.
    - Seamless fallback to an in-memory repository if PostgreSQL is not active, guaranteeing zero setup friction on any machine.
+
+8. **Reviewer Evaluation Toolkit (Floating Sandbox)**:
+   - Discreet floating widget (`ReviewerSandbox.tsx`) giving evaluators instant control:
+     - 1-click loading of all 5 sample order states.
+     - "Advance Stage ➔" and "Auto-Play Progress" (advances milestones every 5s).
+     - Instant triggers for `404 Not Found`, `403 Mismatch`, and `500 Server Error`.
+     - "+ New Order" custom order generator.
+     - Live PostgreSQL connection status.
 
 ---
 
-## 🧪 Demo Orders for Reviewers
+## 📋 Sample Orders for Reviewers
+
+You can test the application using any of the seeded sample orders below:
 
 | Order ID | Stage Status | Customer Name | Verification Email | Verification Phone | Order Total | Highlights |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
 | `ORD-7821-DEL` | **Delivered** | Sarah Jenkins | `sarah.jenkins@example.com` | `(555) 234-5678` | $275.80 | All 5 stages complete, FedEx delivery proof |
-| `ORD-6542-DIS` | **Dispatched** | Marcus Chen | `marcus.chen@example.com` | `(555) 876-5432` | $327.63 | In transit with DHL courier (4 stops away) |
+| `ORD-6542-DIS` | **In Transit** | Marcus Chen | `marcus.chen@example.com` | `(555) 876-5432` | $327.63 | In transit with DHL courier (4 stops away) |
 | `ORD-4109-PRE` | **Preparing** | Elena Rostova | `elena.rostova@example.com` | `(555) 432-1098` | $120.57 | Picked from warehouse, packaging in progress |
 | `ORD-3320-CNF` | **Confirmed** | David Kim | `david.kim@example.com` | `(555) 321-7654` | $95.38 | Payment verified, inventory allocated |
-| `ORD-1098-PEN` | **Pending** | Chloe Dupont | `chloe.dupont@example.com` | `(555) 901-2345` | $41.68 | Awaiting bank clearance / fraud review |
+| `ORD-1098-PEN` | **Processing** | Chloe Dupont | `chloe.dupont@example.com` | `(555) 901-2345` | $41.68 | Awaiting bank clearance / fraud review |
 
 ---
 
 ## 🚀 Quick Start & Setup Instructions
 
 ### Prerequisites
-- **Node.js** v18+ (tested on Node v20 & v22)
+- **Node.js** v18+ (tested on Node v20, v22, v26)
 - **npm** v9+
-- *Optional*: Local **PostgreSQL** (if not installed, the app automatically runs in zero-config in-memory mode)
+- *Optional*: Local **PostgreSQL** (if not running, the application gracefully switches to the bundled in-memory repository with zero configuration needed)
 
 ### 1. Clone & Install Dependencies
 ```bash
@@ -111,10 +130,9 @@ npm run install:all
 ### 2. Database Setup (Optional)
 If you have PostgreSQL running locally:
 ```bash
-# Creates schema tables and seeds demo orders
+# Creates schema tables and seeds sample orders
 npm run db:setup
 ```
-*(If PostgreSQL is not running, the application gracefully switches to the bundled in-memory repository with zero configuration needed).*
 
 ### 3. Run Development Servers
 ```bash
@@ -131,9 +149,7 @@ Open your browser at: **[http://localhost:5173](http://localhost:5173)**
 To launch the full stack with containerized PostgreSQL and Node.js using Docker Compose:
 
 ```bash
-# Build and run containers
 docker compose up --build
-
 # Open the app at http://localhost:5005
 ```
 
@@ -147,14 +163,14 @@ docker compose up --build
 | :--- | :--- | :--- |
 | `POST` | `/api/orders/lookup` | Look up order with two-factor verification (Email/Phone/ZIP) |
 | `GET` | `/api/orders/:orderId` | Retrieve order details directly |
-| `POST` | `/api/orders` | Dynamically create a custom order with custom items |
-| `POST` | `/api/orders/:orderId/advance` | Dynamically advance order to next milestone |
+| `POST` | `/api/orders` | Create a custom order dynamically with custom line items |
+| `POST` | `/api/orders/:orderId/advance` | Dynamically advance order to next lifecycle milestone |
 | `PATCH` | `/api/orders/:orderId/status` | Explicitly update order status (`pending`, `confirmed`, `preparing`, `dispatched`, `delivered`, `cancelled`) |
 | `PATCH` | `/api/orders/:orderId/instructions` | Update courier delivery instructions dynamically |
 | `POST` | `/api/orders/:orderId/cancel` | Cancel an unfulfilled order with a reason |
-| `POST` | `/api/orders/:orderId/reset` | Reset demo order back to baseline |
+| `POST` | `/api/orders/:orderId/reset` | Reset sample order back to baseline |
 | `GET` | `/api/orders/:orderId/stream` | Server-Sent Events (SSE) live stream of order updates |
-| `GET` | `/api/demo-orders` | List all demo orders with verification credentials |
+| `GET` | `/api/demo-orders` | List sample orders with verification credentials for testing |
 | `GET` | `/api/health` | Health check endpoint returning database connection status |
 
 ---
@@ -187,12 +203,12 @@ npm run test:client
   - Dynamic custom order creation (`POST /api/orders`)
   - Order cancellation & protection against cancelling delivered orders
   - Order reset back to initial state
-  - Health check & database connection
+  - Health check & PostgreSQL connection status
 - **Frontend Components (`client/src/__tests__/App.test.tsx`) [6 Tests]**:
-  - Initial form rendering with demo badges and verification selectors
+  - Initial form rendering with sample order selectors
   - Required field client validation
-  - 1-click demo button order retrieval and stage progression rendering
-  - Simulation Hub rendering with real-time controls
+  - 1-click sample button order retrieval and stage progression rendering
+  - Reviewer Toolkit rendering
   - 404 error banner with troubleshooting suggestions
   - 403 verification mismatch alert with security notice
   - Custom order creation modal launch and form validation
@@ -214,15 +230,17 @@ dukanoo/
 ├── client/                     # React + Vite + TypeScript Frontend
 │   ├── src/
 │   │   ├── components/
-│   │   │   ├── Navbar.tsx                   # Top bar with branding & + Create Order trigger
-│   │   │   ├── LookupForm.tsx               # Two-factor order lookup & demo selectors
-│   │   │   ├── SimulationHub.tsx            # Live interactive simulation & milestone engine
+│   │   │   ├── Navbar.tsx                   # Top bar with branding & New Order trigger
+│   │   │   ├── LookupForm.tsx               # Two-factor order lookup & sample selectors
 │   │   │   ├── OrderTimeline.tsx            # Visual progress stepper (Pending -> Delivered)
 │   │   │   ├── CourierLiveMap.tsx           # GPS route map, vehicle marker & driver info
-│   │   │   ├── DeliveryInstructionsCard.tsx # Dynamic courier notes editor
-│   │   │   ├── OrderHeader.tsx              # Order metadata, status badge, print receipt
+│   │   │   ├── DeliveryInstructionsCard.tsx # Real-time courier notes editor
+│   │   │   ├── NotificationPreferencesCard.tsx # SMS & email delivery alert toggles
+│   │   │   ├── OrderHeader.tsx              # Order metadata, status badge, invoice trigger
 │   │   │   ├── OrderItems.tsx               # Product items, quantities & price breakdown
 │   │   │   ├── DeliveryCard.tsx             # Shipping address & courier info
+│   │   │   ├── InvoiceModal.tsx             # Commercial tax invoice & print PDF view
+│   │   │   ├── ReviewerSandbox.tsx          # Floating Reviewer evaluation toolkit
 │   │   │   ├── SkeletonLoader.tsx           # Loading shimmer placeholder
 │   │   │   ├── ErrorAlert.tsx               # 404, 403, 500 error cards with retry
 │   │   │   ├── CreateOrderModal.tsx         # Dynamic custom order builder
@@ -251,9 +269,8 @@ dukanoo/
 │   ├── 04-error-state-404-not-found.png
 │   ├── 05-error-state-403-verification-failed.png
 │   ├── 06-error-state-500-server-error.png
-│   ├── 07-dynamic-live-simulation-delivered.png
-│   ├── 08-create-custom-order-modal.png
-│   └── 09-custom-created-order-tracked.png
+│   ├── 10-commercial-tax-invoice.png
+│   └── 11-reviewer-toolkit-open.png
 ├── Dockerfile                  # Production multi-stage Docker build
 ├── docker-compose.yml          # Local multi-container Docker composition
 ├── DEPLOYMENT.md               # Production deployment & security plan
@@ -264,4 +281,4 @@ dukanoo/
 ---
 
 ## ⚖️ License
-MIT License. Developed for assessment demonstration purposes.
+MIT License. Developed for technical assessment demonstration.

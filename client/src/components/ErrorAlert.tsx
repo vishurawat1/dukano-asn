@@ -1,15 +1,14 @@
 import React from 'react';
-import { AlertCircle, AlertTriangle, SearchX, ServerCrash, RefreshCw, Sparkles } from 'lucide-react';
+import { AlertCircle, AlertTriangle, SearchX, ServerCrash, RefreshCw } from 'lucide-react';
 import { AppApiError } from '../services/api';
 
 interface ErrorAlertProps {
   error: AppApiError | Error | null;
   onRetry?: () => void;
-  onTryDemo?: (orderId: string, email: string) => void;
   onClear?: () => void;
 }
 
-export const ErrorAlert: React.FC<ErrorAlertProps> = ({ error, onRetry, onTryDemo, onClear }) => {
+export const ErrorAlert: React.FC<ErrorAlertProps> = ({ error, onRetry, onClear }) => {
   if (!error) return null;
 
   const appError = error instanceof AppApiError ? error : null;
@@ -21,50 +20,41 @@ export const ErrorAlert: React.FC<ErrorAlertProps> = ({ error, onRetry, onTryDem
     return (
       <div 
         role="alert" 
-        className="w-full bg-amber-50/90 border border-amber-200/80 rounded-2xl p-5 sm:p-6 shadow-sm transition-all animate-fadeIn"
+        className="w-full bg-amber-50/90 border border-amber-200/80 rounded-3xl p-5 sm:p-6 shadow-sm transition-all animate-fadeIn"
       >
         <div className="flex items-start gap-4">
-          <div className="w-11 h-11 rounded-xl bg-amber-100 flex items-center justify-center text-amber-700 shrink-0">
+          <div className="w-11 h-11 rounded-2xl bg-amber-100 flex items-center justify-center text-amber-700 shrink-0">
             <SearchX className="w-6 h-6" />
           </div>
           <div className="flex-1 space-y-2">
             <div className="flex items-center justify-between">
-              <h3 className="text-base font-bold text-amber-950">Order Not Found</h3>
+              <h3 className="text-base font-bold text-amber-950">Shipment Not Found</h3>
               <span className="text-xs font-mono font-semibold px-2 py-0.5 rounded bg-amber-200/60 text-amber-900">
                 HTTP 404
               </span>
             </div>
             <p className="text-sm text-amber-900/90 leading-relaxed">
-              {error.message || "We couldn't locate any order matching that ID. Please check the spelling or format."}
+              {error.message || "We couldn't locate any order matching that number. Please check your order confirmation receipt or email."}
             </p>
-            <div className="pt-2 text-xs text-amber-800 bg-amber-100/60 p-3 rounded-xl space-y-1">
-              <p className="font-semibold text-amber-900">💡 Quick Troubleshooting Tips:</p>
+            <div className="text-xs text-amber-800 bg-amber-100/60 p-3 rounded-xl space-y-1">
+              <p className="font-semibold text-amber-900">Troubleshooting Steps:</p>
               <ul className="list-disc list-inside space-y-0.5 text-amber-800/90">
-                <li>Demo Order IDs follow the pattern: <code className="font-mono font-bold">ORD-XXXX-XXX</code> (e.g. <code className="font-mono font-bold">ORD-7821-DEL</code>).</li>
-                <li>Make sure there are no accidental spaces before or after the ID.</li>
+                <li>Verify your order ID format is <code className="font-mono font-bold">ORD-XXXX-XXX</code> (e.g. <code className="font-mono font-bold">ORD-7821-DEL</code>).</li>
+                <li>Make sure there are no accidental spaces or typos.</li>
+                <li>Or select one of the sample orders below to review.</li>
               </ul>
             </div>
-            <div className="pt-2 flex flex-wrap items-center gap-2">
-              {onTryDemo && (
-                <button
-                  type="button"
-                  onClick={() => onTryDemo('ORD-7821-DEL', 'sarah.jenkins@example.com')}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-amber-600 hover:bg-amber-700 text-white shadow-sm transition"
-                >
-                  <Sparkles className="w-3.5 h-3.5" />
-                  Load Demo Order (ORD-7821-DEL)
-                </button>
-              )}
-              {onClear && (
+            {onClear && (
+              <div className="pt-1">
                 <button
                   type="button"
                   onClick={onClear}
-                  className="px-3 py-1.5 rounded-lg text-xs font-medium text-amber-900 hover:bg-amber-100 transition"
+                  className="px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-amber-700 hover:bg-amber-800 text-white transition cursor-pointer"
                 >
-                  Clear and try again
+                  Clear & Try Again
                 </button>
-              )}
-            </div>
+              </div>
+            )}
           </div>
         </div>
       </div>
@@ -76,36 +66,36 @@ export const ErrorAlert: React.FC<ErrorAlertProps> = ({ error, onRetry, onTryDem
     return (
       <div 
         role="alert" 
-        className="w-full bg-rose-50 border border-rose-200 rounded-2xl p-5 sm:p-6 shadow-sm transition-all animate-fadeIn"
+        className="w-full bg-rose-50 border border-rose-200 rounded-3xl p-5 sm:p-6 shadow-sm transition-all animate-fadeIn"
       >
         <div className="flex items-start gap-4">
-          <div className="w-11 h-11 rounded-xl bg-rose-100 flex items-center justify-center text-rose-700 shrink-0">
+          <div className="w-11 h-11 rounded-2xl bg-rose-100 flex items-center justify-center text-rose-700 shrink-0">
             <AlertTriangle className="w-6 h-6" />
           </div>
           <div className="flex-1 space-y-2">
             <div className="flex items-center justify-between">
-              <h3 className="text-base font-bold text-rose-950">Verification Failed</h3>
+              <h3 className="text-base font-bold text-rose-950">Verification Information Mismatch</h3>
               <span className="text-xs font-mono font-semibold px-2 py-0.5 rounded bg-rose-200/70 text-rose-900">
                 HTTP 403
               </span>
             </div>
             <p className="text-sm text-rose-900/90 leading-relaxed">
-              {error.message || 'The verification information does not match our records for this order.'}
+              {error.message || 'The verification information provided does not match our records for this order.'}
             </p>
             <p className="text-xs text-rose-800 bg-rose-100/60 p-3 rounded-xl">
               🔒 For customer security and privacy, orders can only be viewed by providing the exact email address or phone number used during checkout.
             </p>
-            <div className="pt-2 flex flex-wrap items-center gap-2">
-              {onClear && (
+            {onClear && (
+              <div className="pt-1">
                 <button
                   type="button"
                   onClick={onClear}
-                  className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-rose-600 hover:bg-rose-700 text-white shadow-sm transition"
+                  className="px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-rose-700 hover:bg-rose-800 text-white transition cursor-pointer"
                 >
-                  Check verification input
+                  Check Verification Input
                 </button>
-              )}
-            </div>
+              </div>
+            )}
           </div>
         </div>
       </div>
@@ -118,7 +108,7 @@ export const ErrorAlert: React.FC<ErrorAlertProps> = ({ error, onRetry, onTryDem
     return (
       <div 
         role="alert" 
-        className="w-full bg-amber-50 border border-amber-200 rounded-2xl p-5 shadow-sm transition-all"
+        className="w-full bg-amber-50 border border-amber-200 rounded-3xl p-5 shadow-sm transition-all"
       >
         <div className="flex items-start gap-3.5">
           <AlertCircle className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
@@ -144,28 +134,28 @@ export const ErrorAlert: React.FC<ErrorAlertProps> = ({ error, onRetry, onTryDem
   return (
     <div 
       role="alert" 
-      className="w-full bg-red-50 border border-red-200 rounded-2xl p-5 sm:p-6 shadow-sm transition-all animate-fadeIn"
+      className="w-full bg-red-50 border border-red-200 rounded-3xl p-5 sm:p-6 shadow-sm transition-all animate-fadeIn"
     >
       <div className="flex items-start gap-4">
-        <div className="w-11 h-11 rounded-xl bg-red-100 flex items-center justify-center text-red-700 shrink-0">
+        <div className="w-11 h-11 rounded-2xl bg-red-100 flex items-center justify-center text-red-700 shrink-0">
           <ServerCrash className="w-6 h-6" />
         </div>
         <div className="flex-1 space-y-2">
           <div className="flex items-center justify-between">
-            <h3 className="text-base font-bold text-red-950">System Unavailable</h3>
+            <h3 className="text-base font-bold text-red-950">Tracking Service Temporarily Unavailable</h3>
             <span className="text-xs font-mono font-semibold px-2 py-0.5 rounded bg-red-200/80 text-red-900">
               {code}
             </span>
           </div>
           <p className="text-sm text-red-900/90 leading-relaxed">
-            {error.message || 'We could not connect to the order service right now. Please try again in a few moments.'}
+            {error.message || 'We could not connect to the carrier tracking network. Please try again in a few moments.'}
           </p>
           <div className="pt-2 flex items-center gap-2">
             {onRetry && (
               <button
                 type="button"
                 onClick={onRetry}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-red-600 hover:bg-red-700 text-white shadow-sm transition"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-red-600 hover:bg-red-700 text-white shadow-sm transition cursor-pointer"
               >
                 <RefreshCw className="w-3.5 h-3.5" />
                 Retry Request
@@ -175,7 +165,7 @@ export const ErrorAlert: React.FC<ErrorAlertProps> = ({ error, onRetry, onTryDem
               <button
                 type="button"
                 onClick={onClear}
-                className="px-3 py-1.5 rounded-lg text-xs font-medium text-red-900 hover:bg-red-100 transition"
+                className="px-3 py-1.5 rounded-lg text-xs font-medium text-red-900 hover:bg-red-100 transition cursor-pointer"
               >
                 Dismiss
               </button>
