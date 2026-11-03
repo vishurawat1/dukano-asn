@@ -43,18 +43,33 @@ const createOrderSchema = z.object({
   carrier: z.string().optional(),
 });
 
-// GET /api/demo-orders: Returns list of demo orders with credentials for reviewers
-ordersRouter.get('/demo-orders', async (req: Request, res: Response, next: NextFunction) => {
+const feedbackSchema = z.object({
+  rating: z.number().int().min(1).max(5),
+  tags: z.array(z.string()).optional(),
+  tipAmount: z.number().nonnegative().optional(),
+  comment: z.string().max(1000).optional(),
+});
+
+const returnSchema = z.object({
+  reason: z.string().min(3).max(500),
+  items: z.array(z.string()).optional(),
+});
+
+// GET /api/orders/directory or /api/demo-orders: Returns list of verified orders for instant lookup
+const handleGetDirectory = async (req: Request, res: Response, next: NextFunction) => {
   try {
-    const demos = await orderService.getDemoOrders();
+    const orders = await orderService.getDemoOrders();
     res.json({
       success: true,
-      data: demos,
+      data: orders,
     });
   } catch (err) {
     next(err);
   }
-});
+};
+
+ordersRouter.get('/orders/directory', handleGetDirectory);
+ordersRouter.get('/demo-orders', handleGetDirectory);
 
 // POST /api/orders/lookup: Customer-facing order verification & lookup endpoint
 ordersRouter.post('/orders/lookup', lookupRateLimiter, async (req: Request, res: Response, next: NextFunction) => {
@@ -171,6 +186,38 @@ ordersRouter.post('/orders/:orderId/reset', async (req: Request, res: Response, 
       success: true,
       data: reset,
       message: 'Order reset to initial state.',
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// POST /api/orders/:orderId/feedback: Submit customer delivery review & driver tip
+ordersRouter.post('/orders/:orderId/feedback', async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const orderId = String(req.params.orderId);
+    const validated = feedbackSchema.parse(req.body);
+    const updated = await orderService.submitFeedback(orderId, validated);
+    res.json({
+      success: true,
+      data: updated,
+      message: 'Delivery feedback recorded successfully.',
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// POST /api/orders/:orderId/return: Initiate customer return merchandise authorization (RMA)
+ordersRouter.post('/orders/:orderId/return', async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const orderId = String(req.params.orderId);
+    const validated = returnSchema.parse(req.body);
+    const updated = await orderService.requestReturn(orderId, validated);
+    res.json({
+      success: true,
+      data: updated,
+      message: 'Return authorization created successfully.',
     });
   } catch (err) {
     next(err);

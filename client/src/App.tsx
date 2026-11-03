@@ -15,6 +15,8 @@ import { NotificationPreferencesCard } from './components/NotificationPreference
 import { CancelOrderModal } from './components/CancelOrderModal';
 import { CreateOrderModal } from './components/CreateOrderModal';
 import { InvoiceModal } from './components/InvoiceModal';
+import { ProofOfDeliveryCard } from './components/ProofOfDeliveryCard';
+import { ReturnModal } from './components/ReturnModal';
 import { api, AppApiError } from './services/api';
 import { Order, DemoOrderSummary, OrderStatus, CreateOrderPayload } from './types';
 import { PackageOpen, Sparkles, Bell } from 'lucide-react';
@@ -29,6 +31,7 @@ export const App: React.FC = () => {
   const [isInvoiceOpen, setIsInvoiceOpen] = useState<boolean>(false);
   const [isCancelModalOpen, setIsCancelModalOpen] = useState<boolean>(false);
   const [isCreateModalOpen, setIsCreateModalOpen] = useState<boolean>(false);
+  const [isReturnModalOpen, setIsReturnModalOpen] = useState<boolean>(false);
   const [liveToast, setLiveToast] = useState<string | null>(null);
 
   const [lastLookup, setLastLookup] = useState<{
@@ -178,6 +181,22 @@ export const App: React.FC = () => {
     loadDemoSummaries();
   };
 
+  const handleSubmitFeedback = async (feedbackData: { rating: number; tags?: string[]; tipAmount?: number; comment?: string }) => {
+    if (!order) return;
+    const updated = await api.submitFeedback(order.id, feedbackData);
+    setOrder(updated);
+    setLiveToast('Thank you! Your delivery review has been submitted.');
+    setTimeout(() => setLiveToast(null), 3500);
+  };
+
+  const handleRequestReturn = async (reason: string, items: string[]) => {
+    if (!order) return;
+    const updated = await api.requestReturn(order.id, { reason, items });
+    setOrder(updated);
+    setLiveToast('Return Merchandise Authorization (RMA) generated!');
+    setTimeout(() => setLiveToast(null), 3500);
+  };
+
   const handleCreateOrder = async (payload: CreateOrderPayload) => {
     const newOrder = await api.createCustomOrder(payload);
     loadDemoSummaries();
@@ -275,12 +294,22 @@ export const App: React.FC = () => {
               activityLog={order.activityLog}
             />
 
-            {/* Live Courier Route Tracker (if in transit or delivered) */}
-            {(order.status === 'dispatched' || order.status === 'delivered') && (
+            {/* Live Courier Route Tracker (when in transit) */}
+            {order.status === 'dispatched' && (
               <CourierLiveMap
                 delivery={order.delivery}
                 status={order.status}
                 destinationAddress={`${order.customer.address.city}, ${order.customer.address.state}`}
+              />
+            )}
+
+            {/* Official Proof of Delivery (POD) & Feedback (when delivered) */}
+            {order.status === 'delivered' && (
+              <ProofOfDeliveryCard
+                order={order}
+                onSubmitFeedback={handleSubmitFeedback}
+                onOpenReturnModal={() => setIsReturnModalOpen(true)}
+                onOpenHelp={() => setIsHelpOpen(true)}
               />
             )}
 
@@ -373,6 +402,14 @@ export const App: React.FC = () => {
           orderId={order.id}
           onClose={() => setIsCancelModalOpen(false)}
           onConfirmCancel={handleConfirmCancel}
+        />
+      )}
+      {order && (
+        <ReturnModal
+          isOpen={isReturnModalOpen}
+          order={order}
+          onClose={() => setIsReturnModalOpen(false)}
+          onRequestReturn={handleRequestReturn}
         />
       )}
       <CreateOrderModal

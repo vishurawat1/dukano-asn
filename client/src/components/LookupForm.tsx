@@ -267,19 +267,19 @@ export const LookupForm: React.FC<LookupFormProps> = ({
         </div>
       </div>
 
-      {/* Sample Orders for Quick Reference */}
+      {/* Verified Shipments Directory for Quick Reference */}
       <div className="bg-slate-100/90 rounded-3xl border border-slate-200/80 p-5 sm:p-6 space-y-3">
         <div className="flex items-center justify-between">
           <div>
             <h2 className="text-xs font-bold uppercase tracking-wider text-slate-700">
-              Sample Orders for Evaluation
+              Quick Access Shipments & Directory
             </h2>
             <p className="text-[11px] text-slate-500">
-              Click any sample order below to immediately evaluate its progression and details.
+              Select any verified order below for instant tracking, or enter your tracking details above.
             </p>
           </div>
           <span className="text-[11px] text-slate-500 font-mono font-medium hidden sm:inline">
-            5 Test Cases
+            Active Shipments
           </span>
         </div>
 

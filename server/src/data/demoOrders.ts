@@ -78,6 +78,21 @@ export const INITIAL_DEMO_ORDERS: Order[] = [
         currentLocationName: 'Delivered at Front Porch',
       },
       deliveryInstructions: 'Please leave in secure parcel box near entrance code 4091.',
+      proofOfDelivery: {
+        deliveredAt: '2026-10-31T14:22:00Z',
+        recipientName: 'Sarah Jenkins',
+        location: 'Front Door / Secured Porch Locker',
+        carrierConfirmationCode: 'FDX-POD-7821-SF941',
+        photoUrl: 'https://images.unsplash.com/photo-1549465220-1a8b9238cd48?w=600&auto=format&fit=crop&q=80',
+        signatureName: 'S. Jenkins (Resident)',
+      },
+      feedback: {
+        rating: 5,
+        tags: ['Super Fast', 'Handled with Care', 'Followed Instructions'],
+        tipAmount: 5,
+        comment: 'Driver was wonderful and placed the package right inside the parcel locker. Perfect!',
+        submittedAt: '2026-10-31T15:10:00Z',
+      },
     },
     payment: {
       method: 'Visa ending in 4242',

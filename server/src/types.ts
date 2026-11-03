@@ -73,6 +73,31 @@ export interface CourierDriver {
   currentLocationName?: string;
 }
 
+export interface ProofOfDelivery {
+  deliveredAt: string;
+  recipientName: string;
+  location: string;
+  carrierConfirmationCode: string;
+  photoUrl?: string;
+  signatureName?: string;
+}
+
+export interface DeliveryFeedback {
+  rating: number;
+  tags: string[];
+  tipAmount?: number;
+  comment?: string;
+  submittedAt: string;
+}
+
+export interface ReturnRequest {
+  rmaNumber: string;
+  status: 'pending_dropoff' | 'received' | 'refunded';
+  reason: string;
+  items: string[];
+  requestedAt: string;
+}
+
 export interface DeliveryInfo {
   carrier: string;
   trackingNumber?: string;
@@ -82,6 +107,9 @@ export interface DeliveryInfo {
   shippingMethod: string;
   driver?: CourierDriver;
   deliveryInstructions?: string;
+  proofOfDelivery?: ProofOfDelivery;
+  feedback?: DeliveryFeedback;
+  returnRequest?: ReturnRequest;
 }
 
 export interface PaymentDetails {

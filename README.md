@@ -15,35 +15,56 @@ Full milestone progression through **Order Placed → Payment Confirmed → Prep
 
 ---
 
-### 2. Live GPS Courier Navigation & In-Transit Milestone (Mobile View)
-Mobile-first responsive interface showing the pulsing active milestone on **In Transit**, live road route with courier vehicle beacon, driver profile (*Michael Torres*, 4.96 rating), encrypted call/SMS modals, and persistent delivery instructions:
+### 2. Official Proof of Delivery (POD) & Courier Rating
+Electronic delivery verification with digital signature, doorstep delivery photo preview, carrier confirmation code, and interactive 5-star courier review with tip:
+
+![Proof of Delivery and Review](screenshots/12-proof-of-delivery-and-review.png)
+
+---
+
+### 3. Prepaid Return Merchandise Authorization (RMA) Modal
+Instant 30-day return flow generating a prepaid carrier RMA barcode and printable return slip:
+
+![Return Merchandise Authorization](screenshots/13-return-authorization-rma.png)
+
+---
+
+### 4. Live GPS Courier Navigation & Telemetry (Mobile View)
+Mobile-first responsive interface showing the pulsing active milestone on **In Transit**, live road route with dynamic moving courier van marker, speed telemetry (`28 mph`), driver profile (*Michael Torres*, 4.96 rating), encrypted call/SMS modals, and persistent delivery instructions:
 
 ![Mobile In Transit View](screenshots/03-order-timeline-dispatched-mobile.png)
 
 ---
 
-### 3. Customer Shipment Lookup (Mobile-First)
-Clean, SSL-encrypted lookup interface with two-factor verification (Email, Phone, ZIP) and quick sample orders for reviewer evaluation:
+### 5. Instant Order Placement with Product Catalog
+Interactive checkout modal featuring curated catalog products (Sony Headphones, Apple Watch Ultra 2, Keychron Keyboard), shipping speed selection, and real-time tax/shipping calculations:
+
+![Place New Order](screenshots/08-create-custom-order-modal.png)
+
+---
+
+### 6. Customer Shipment Lookup (Mobile-First)
+Clean, SSL-encrypted lookup interface with two-factor verification (Email, Phone, ZIP) and verified shipments directory:
 
 ![Shipment Lookup Screen](screenshots/01-order-lookup-mobile.png)
 
 ---
 
-### 4. Official Commercial Tax Invoice & Print View
+### 7. Official Commercial Tax Invoice & Print View
 One-click **Tax Invoice** view (`INV-XXXX`) with itemized unit pricing, GST/VAT/EIN tax ID, billing/shipping breakdown, and print-ready PDF styling:
 
 ![Commercial Tax Invoice](screenshots/10-commercial-tax-invoice.png)
 
 ---
 
-### 5. Reviewer Evaluation Toolkit (Floating Sandbox Drawer)
+### 8. Reviewer Evaluation Toolkit (Floating Sandbox Drawer)
 A discreet floating toolkit in the bottom-right corner allowing hiring reviewers to switch between all 5 order stages, advance milestones, trigger automated auto-play progression, test error edge cases, and inspect PostgreSQL database health without cluttering the customer experience:
 
 ![Reviewer Evaluation Toolkit](screenshots/11-reviewer-toolkit-open.png)
 
 ---
 
-### 6. Robust Error Handling States
+### 9. Robust Error Handling States
 
 | HTTP 404: Shipment Not Found | HTTP 403: Verification Mismatch | HTTP 500: System Outage & Retry |
 | :---: | :---: | :---: |
@@ -163,10 +184,12 @@ docker compose up --build
 | :--- | :--- | :--- |
 | `POST` | `/api/orders/lookup` | Look up order with two-factor verification (Email/Phone/ZIP) |
 | `GET` | `/api/orders/:orderId` | Retrieve order details directly |
-| `POST` | `/api/orders` | Create a custom order dynamically with custom line items |
+| `POST` | `/api/orders` | Create a custom order dynamically with curated catalog line items |
 | `POST` | `/api/orders/:orderId/advance` | Dynamically advance order to next lifecycle milestone |
 | `PATCH` | `/api/orders/:orderId/status` | Explicitly update order status (`pending`, `confirmed`, `preparing`, `dispatched`, `delivered`, `cancelled`) |
 | `PATCH` | `/api/orders/:orderId/instructions` | Update courier delivery instructions dynamically |
+| `POST` | `/api/orders/:orderId/feedback` | Submit 5-star courier rating, driver tip, and verified delivery review |
+| `POST` | `/api/orders/:orderId/return` | Request 30-day Return Merchandise Authorization (RMA) with dropoff barcode |
 | `POST` | `/api/orders/:orderId/cancel` | Cancel an unfulfilled order with a reason |
 | `POST` | `/api/orders/:orderId/reset` | Reset sample order back to baseline |
 | `GET` | `/api/orders/:orderId/stream` | Server-Sent Events (SSE) live stream of order updates |
@@ -177,7 +200,7 @@ docker compose up --build
 
 ## 🧪 Automated Test Suites
 
-The project includes **20 automated tests** covering backend API routes and frontend client interactions:
+The project includes **23 automated tests** covering backend API routes and frontend client interactions:
 
 ```bash
 # Run all server and client test suites
@@ -191,7 +214,7 @@ npm run test:client
 ```
 
 ### Test Coverage Highlights:
-- **Backend API (`server/src/__tests__/orders.test.ts`) [14 Tests]**:
+- **Backend API (`server/src/__tests__/orders.test.ts`) [16 Tests]**:
   - Two-factor order lookup by Email & Phone
   - Case-insensitive Order ID normalization
   - 404 Order Not Found handling
@@ -201,10 +224,12 @@ npm run test:client
   - Dynamic milestone advancement (`POST /api/orders/:id/advance`)
   - Dynamic instruction updating (`PATCH /api/orders/:id/instructions`)
   - Dynamic custom order creation (`POST /api/orders`)
+  - Delivery feedback & driver tip recording (`POST /api/orders/:id/feedback`)
+  - Return Merchandise Authorization generation (`POST /api/orders/:id/return`)
   - Order cancellation & protection against cancelling delivered orders
   - Order reset back to initial state
   - Health check & PostgreSQL connection status
-- **Frontend Components (`client/src/__tests__/App.test.tsx`) [6 Tests]**:
+- **Frontend Components (`client/src/__tests__/App.test.tsx`) [7 Tests]**:
   - Initial form rendering with sample order selectors
   - Required field client validation
   - 1-click sample button order retrieval and stage progression rendering
@@ -212,6 +237,7 @@ npm run test:client
   - 404 error banner with troubleshooting suggestions
   - 403 verification mismatch alert with security notice
   - Custom order creation modal launch and form validation
+  - Official Proof of Delivery (POD) card and feedback experience rendering
 
 ---
 
@@ -231,9 +257,11 @@ dukanoo/
 │   ├── src/
 │   │   ├── components/
 │   │   │   ├── Navbar.tsx                   # Top bar with branding & New Order trigger
-│   │   │   ├── LookupForm.tsx               # Two-factor order lookup & sample selectors
+│   │   │   ├── LookupForm.tsx               # Two-factor order lookup & quick access directory
 │   │   │   ├── OrderTimeline.tsx            # Visual progress stepper (Pending -> Delivered)
-│   │   │   ├── CourierLiveMap.tsx           # GPS route map, vehicle marker & driver info
+│   │   │   ├── CourierLiveMap.tsx           # GPS route map, animated vehicle & telemetry
+│   │   │   ├── ProofOfDeliveryCard.tsx      # Official POD verification, e-signature & feedback
+│   │   │   ├── ReturnModal.tsx              # 30-day RMA return flow & dropoff barcode
 │   │   │   ├── DeliveryInstructionsCard.tsx # Real-time courier notes editor
 │   │   │   ├── NotificationPreferencesCard.tsx # SMS & email delivery alert toggles
 │   │   │   ├── OrderHeader.tsx              # Order metadata, status badge, invoice trigger
@@ -243,9 +271,9 @@ dukanoo/
 │   │   │   ├── ReviewerSandbox.tsx          # Floating Reviewer evaluation toolkit
 │   │   │   ├── SkeletonLoader.tsx           # Loading shimmer placeholder
 │   │   │   ├── ErrorAlert.tsx               # 404, 403, 500 error cards with retry
-│   │   │   ├── CreateOrderModal.tsx         # Dynamic custom order builder
+│   │   │   ├── CreateOrderModal.tsx         # Product catalog checkout & order generator
 │   │   │   ├── CancelOrderModal.tsx         # Order cancellation modal
-│   │   │   └── SupportModal.tsx             # FAQ & customer support modal
+│   │   │   └── SupportModal.tsx             # Concierge support & FAQ modal
 │   │   ├── services/api.ts                  # Typed API client with SSE stream support
 │   │   ├── types.ts                         # TypeScript domain interfaces
 │   │   ├── App.tsx                          # Root application orchestrator
@@ -257,6 +285,29 @@ dukanoo/
 │   │   ├── db/                              # PostgreSQL schema, migrations & seeders
 │   │   ├── routes/orders.ts                 # REST API & SSE route handlers
 │   │   ├── services/orderService.ts         # Order business logic, SSE emitter & normalizers
+│   │   ├── middleware/                      # Rate limiting & centralized error handling
+│   │   ├── app.ts                           # Express application setup
+│   │   └── __tests__/                       # API Vitest test suite
+│   ├── package.json
+│   └── tsconfig.json
+├── screenshots/                # Real captured application screenshots
+│   ├── 01-order-lookup-mobile.png
+│   ├── 02-order-timeline-delivered-desktop.png
+│   ├── 03-order-timeline-dispatched-mobile.png
+│   ├── 04-error-state-404-not-found.png
+│   ├── 05-error-state-403-verification-failed.png
+│   ├── 06-error-state-500-server-error.png
+│   ├── 08-create-custom-order-modal.png
+│   ├── 10-commercial-tax-invoice.png
+│   ├── 11-reviewer-toolkit-open.png
+│   ├── 12-proof-of-delivery-and-review.png
+│   └── 13-return-authorization-rma.png
+├── Dockerfile                  # Production multi-stage Docker build
+├── docker-compose.yml          # Local multi-container Docker composition
+├── DEPLOYMENT.md               # Production deployment & security plan
+├── README.md                   # Project overview & documentation
+└── package.json                # Root orchestrator scripts
+```
 │   │   ├── middleware/                      # Rate limiting & centralized error handling
 │   │   ├── app.ts                           # Express application setup
 │   │   └── __tests__/                       # API Vitest test suite

@@ -220,5 +220,34 @@ describe('Dukanoo Order Tracking API Suite', () => {
       expect(resetRes.status).toBe(200);
       expect(resetRes.body.data.status).toBe('pending');
     });
+
+    it('should record delivery feedback and driver tip for delivered orders', async () => {
+      const res = await request(app)
+        .post('/api/orders/ORD-7821-DEL/feedback')
+        .send({
+          rating: 5,
+          tags: ['Super Fast', 'Friendly Driver'],
+          tipAmount: 5,
+          comment: 'Outstanding delivery service!',
+        });
+
+      expect(res.status).toBe(200);
+      expect(res.body.success).toBe(true);
+      expect(res.body.data.delivery.feedback.rating).toBe(5);
+      expect(res.body.data.delivery.feedback.tipAmount).toBe(5);
+    });
+
+    it('should generate an RMA return authorization for delivered items', async () => {
+      const res = await request(app)
+        .post('/api/orders/ORD-7821-DEL/return')
+        .send({
+          reason: 'Item defective or damaged upon unboxing',
+        });
+
+      expect(res.status).toBe(200);
+      expect(res.body.success).toBe(true);
+      expect(res.body.data.delivery.returnRequest.rmaNumber).toMatch(/^RMA-\d{4}-\d{6}$/);
+      expect(res.body.data.activityLog[0].title).toBe('Return Authorized');
+    });
   });
 });

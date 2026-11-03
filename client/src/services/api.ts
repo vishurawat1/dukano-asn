@@ -164,6 +164,35 @@ export const api = {
     return payload.data;
   },
 
+  async submitFeedback(
+    orderId: string,
+    feedback: { rating: number; tags?: string[]; tipAmount?: number; comment?: string }
+  ): Promise<Order> {
+    const response = await fetch(`${API_BASE_URL}/orders/${encodeURIComponent(orderId)}/feedback`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(feedback),
+    });
+    const payload = await response.json().catch(() => null);
+    if (!response.ok) {
+      throw new AppApiError(payload?.error?.message || 'Could not submit feedback', response.status, payload?.error?.code || 'ERROR');
+    }
+    return payload.data;
+  },
+
+  async requestReturn(orderId: string, returnData: { reason: string; items?: string[] }): Promise<Order> {
+    const response = await fetch(`${API_BASE_URL}/orders/${encodeURIComponent(orderId)}/return`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(returnData),
+    });
+    const payload = await response.json().catch(() => null);
+    if (!response.ok) {
+      throw new AppApiError(payload?.error?.message || 'Could not request return', response.status, payload?.error?.code || 'ERROR');
+    }
+    return payload.data;
+  },
+
   /**
    * Connects to Server-Sent Events stream for real-time live synchronization
    */

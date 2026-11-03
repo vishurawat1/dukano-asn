@@ -181,7 +181,7 @@ describe('Dukanoo Client Frontend Suite', () => {
     await waitFor(() => {
       expect(screen.getByRole('heading', { name: /order timeline/i })).toBeInTheDocument();
       expect(screen.getByText('Dukanoo Artisan Leather Backpack')).toBeInTheDocument();
-      expect(screen.getByText(/fedex express/i)).toBeInTheDocument();
+      expect(screen.getAllByText(/fedex express/i)[0]).toBeInTheDocument();
       expect(screen.getByText('$205.00')).toBeInTheDocument();
       expect(screen.getByText(/reviewer toolkit/i)).toBeInTheDocument();
     });
@@ -236,7 +236,29 @@ describe('Dukanoo Client Frontend Suite', () => {
     const createBtn = screen.getByRole('button', { name: /new order/i });
     await user.click(createBtn);
 
-    expect(screen.getByRole('heading', { name: /create dynamic demo order/i })).toBeInTheDocument();
-    expect(screen.getByLabelText(/customer name/i)).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /place new order/i })).toBeInTheDocument();
+    expect(screen.getByLabelText(/recipient name/i)).toBeInTheDocument();
+  });
+
+  it('renders official proof of delivery and feedback card when order is delivered', async () => {
+    const user = userEvent.setup();
+    vi.spyOn(api, 'lookupOrder').mockResolvedValue(mockOrder);
+
+    render(<App />);
+
+    await waitFor(() => {
+      expect(screen.getAllByText('ORD-7821-DEL')[0]).toBeInTheDocument();
+    });
+
+    const sampleButton = screen.getAllByText('ORD-7821-DEL')[0].closest('button');
+    if (sampleButton) {
+      await user.click(sampleButton);
+    }
+
+    await waitFor(() => {
+      expect(screen.getByText(/official proof of delivery/i)).toBeInTheDocument();
+      expect(screen.getByText(/verified dropoff/i)).toBeInTheDocument();
+      expect(screen.getByText(/print pod certificate/i)).toBeInTheDocument();
+    });
   });
 });

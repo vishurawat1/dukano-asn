@@ -202,6 +202,16 @@ export const orderService = {
         order.delivery.driver.stopsAway = 0;
         order.delivery.driver.currentLocationName = 'Delivered to Customer Doorstep';
       }
+      if (!order.delivery.proofOfDelivery) {
+        order.delivery.proofOfDelivery = {
+          deliveredAt: nowIso,
+          recipientName: `${order.customer.name} (Direct Hand-off)`,
+          location: 'Front Door / Secured Reception',
+          carrierConfirmationCode: `DKN-POD-${Math.floor(100000 + Math.random() * 900000)}`,
+          photoUrl: 'https://images.unsplash.com/photo-1549465220-1a8b9238cd48?w=600&auto=format&fit=crop&q=80',
+          signatureName: `${order.customer.name} (e-verified)`,
+        };
+      }
     }
 
     // Append a new real-time activity log event
@@ -259,6 +269,64 @@ export const orderService = {
   },
 
   /**
+   * Records customer delivery feedback and driver rating
+   */
+  async submitFeedback(
+    orderId: string,
+    feedbackData: { rating: number; tags?: string[]; tipAmount?: number; comment?: string }
+  ): Promise<Order> {
+    const order = await db.getOrderById(this.normalizeOrderId(orderId));
+    if (!order) throw new OrderNotFoundError(orderId);
+    if (order.status !== 'delivered') {
+      throw new ValidationError({ status: 'Feedback can only be submitted for delivered orders.' });
+    }
+
+    order.delivery.feedback = {
+      rating: feedbackData.rating,
+      tags: feedbackData.tags || [],
+      tipAmount: feedbackData.tipAmount || 0,
+      comment: feedbackData.comment || '',
+      submittedAt: new Date().toISOString(),
+    };
+
+    const saved = await db.saveOrder(order);
+    orderEventEmitter.emit(`order_${saved.id}`, saved);
+    return saved;
+  },
+
+  /**
+   * Generates a Return Merchandise Authorization (RMA)
+   */
+  async requestReturn(orderId: string, returnData: { reason: string; items?: string[] }): Promise<Order> {
+    const order = await db.getOrderById(this.normalizeOrderId(orderId));
+    if (!order) throw new OrderNotFoundError(orderId);
+    if (order.status !== 'delivered') {
+      throw new ValidationError({ status: 'Returns can only be requested for delivered orders.' });
+    }
+
+    const rma = `RMA-${new Date().getFullYear()}-${Math.floor(100000 + Math.random() * 900000)}`;
+    order.delivery.returnRequest = {
+      rmaNumber: rma,
+      status: 'pending_dropoff',
+      reason: returnData.reason,
+      items: returnData.items || order.items.map((i) => i.name),
+      requestedAt: new Date().toISOString(),
+    };
+
+    const returnEvent: TimelineEvent = {
+      id: `act-${Date.now()}`,
+      timestamp: new Date().toISOString(),
+      title: 'Return Authorized',
+      description: `Return Merchandise Authorization (${rma}) generated. Reason: ${returnData.reason}.`,
+    };
+    order.activityLog.unshift(returnEvent);
+
+    const saved = await db.saveOrder(order);
+    orderEventEmitter.emit(`order_${saved.id}`, saved);
+    return saved;
+  },
+
+  /**
    * Resets demo order to baseline
    */
   async resetOrder(orderId: string): Promise<Order> {
@@ -277,7 +345,7 @@ export const orderService = {
     const nowIso = new Date().toISOString();
 
     const items = input.items.map((item, idx) => ({
-      id: `cst-item-${idx + 1}`,
+      id: `cst-item-${randomNum}-${idx + 1}-${Date.now()}`,
       name: item.name,
       sku: `CST-SKU-${randomNum}-${idx + 1}`,
       quantity: item.quantity,
