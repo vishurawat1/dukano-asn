@@ -1,11 +1,30 @@
-import { Router, Request, Response, NextFunction } from 'express';
+import { Router, Request, Response, NextFunction, RequestHandler } from 'express';
 import { z } from 'zod';
 import { orderService, orderEventEmitter } from '../services/orderService.js';
 import { lookupRateLimiter } from '../middleware/rateLimiter.js';
 import { db } from '../db/index.js';
-import { OrderStatus } from '../types.js';
+
 
 export const ordersRouter = Router();
+
+// This repository is an interactive demo, not a production order-management API.
+// Keep state-changing demo endpoints disabled in production and opt in locally.
+const demoMutationGuard: RequestHandler = (_req, res, next) => {
+  if (process.env.NODE_ENV === 'test') return next();
+
+  if (process.env.NODE_ENV === 'production' || process.env.DEMO_MUTATIONS_ENABLED !== 'true') {
+    res.status(403).json({
+      success: false,
+      error: {
+        code: 'DEMO_MUTATIONS_DISABLED',
+        message: 'State-changing demo endpoints are disabled in production.',
+      },
+    });
+    return;
+  }
+
+  next();
+};
 
 const lookupSchema = z.object({
   orderId: z
@@ -96,7 +115,7 @@ ordersRouter.post('/orders/lookup', lookupRateLimiter, async (req: Request, res:
 });
 
 // POST /api/orders: Create a new custom order dynamically
-ordersRouter.post('/orders', async (req: Request, res: Response, next: NextFunction) => {
+ordersRouter.post('/orders', demoMutationGuard, async (req: Request, res: Response, next: NextFunction) => {
   try {
     const validated = createOrderSchema.parse(req.body);
     const newOrder = await orderService.createCustomOrder(validated);
@@ -110,7 +129,7 @@ ordersRouter.post('/orders', async (req: Request, res: Response, next: NextFunct
 });
 
 // POST /api/orders/:orderId/advance: Advance order to next milestone
-ordersRouter.post('/orders/:orderId/advance', async (req: Request, res: Response, next: NextFunction) => {
+ordersRouter.post('/orders/:orderId/advance', demoMutationGuard, async (req: Request, res: Response, next: NextFunction) => {
   try {
     const orderId = String(req.params.orderId);
     const updated = await orderService.advanceOrderStage(orderId);
@@ -125,14 +144,25 @@ ordersRouter.post('/orders/:orderId/advance', async (req: Request, res: Response
 });
 
 // PATCH /api/orders/:orderId/status: Explicitly update status
-ordersRouter.patch('/orders/:orderId/status', async (req: Request, res: Response, next: NextFunction) => {
+ordersRouter.patch('/orders/:orderId/status', demoMutationGuard, async (req: Request, res: Response, next: NextFunction) => {
   try {
     const orderId = String(req.params.orderId);
-    const { status, note, location } = req.body;
-    if (!status) {
-      return res.status(400).json({ success: false, error: { code: 'VALIDATION_ERROR', message: 'Status is required' } });
+    const parsed = statusUpdateSchema.safeParse(req.body);
+    if (!parsed.success) {
+      return res.status(400).json({
+        success: false,
+        error: {
+          code: 'VALIDATION_ERROR',
+          message: parsed.error.issues[0]?.message || 'Invalid status update payload',
+        },
+      });
     }
-    const updated = await orderService.updateOrderStatus(orderId, status as OrderStatus, note, location);
+    const updated = await orderService.updateOrderStatus(
+      orderId,
+      parsed.data.status,
+      parsed.data.note,
+      parsed.data.location
+    );
     res.json({
       success: true,
       data: updated,
@@ -143,7 +173,7 @@ ordersRouter.patch('/orders/:orderId/status', async (req: Request, res: Response
 });
 
 // PATCH /api/orders/:orderId/instructions: Update delivery instructions dynamically
-ordersRouter.patch('/orders/:orderId/instructions', async (req: Request, res: Response, next: NextFunction) => {
+ordersRouter.patch('/orders/:orderId/instructions', demoMutationGuard, async (req: Request, res: Response, next: NextFunction) => {
   try {
     const orderId = String(req.params.orderId);
     const { instructions } = req.body;
@@ -162,7 +192,7 @@ ordersRouter.patch('/orders/:orderId/instructions', async (req: Request, res: Re
 });
 
 // POST /api/orders/:orderId/cancel: Cancel an order
-ordersRouter.post('/orders/:orderId/cancel', async (req: Request, res: Response, next: NextFunction) => {
+ordersRouter.post('/orders/:orderId/cancel', demoMutationGuard, async (req: Request, res: Response, next: NextFunction) => {
   try {
     const orderId = String(req.params.orderId);
     const { reason } = req.body;
@@ -178,7 +208,7 @@ ordersRouter.post('/orders/:orderId/cancel', async (req: Request, res: Response,
 });
 
 // POST /api/orders/:orderId/reset: Reset a demo order back to baseline
-ordersRouter.post('/orders/:orderId/reset', async (req: Request, res: Response, next: NextFunction) => {
+ordersRouter.post('/orders/:orderId/reset', demoMutationGuard, async (req: Request, res: Response, next: NextFunction) => {
   try {
     const orderId = String(req.params.orderId);
     const reset = await orderService.resetOrder(orderId);
@@ -193,7 +223,7 @@ ordersRouter.post('/orders/:orderId/reset', async (req: Request, res: Response, 
 });
 
 // POST /api/orders/:orderId/feedback: Submit customer delivery review & driver tip
-ordersRouter.post('/orders/:orderId/feedback', async (req: Request, res: Response, next: NextFunction) => {
+ordersRouter.post('/orders/:orderId/feedback', demoMutationGuard, async (req: Request, res: Response, next: NextFunction) => {
   try {
     const orderId = String(req.params.orderId);
     const validated = feedbackSchema.parse(req.body);
@@ -209,7 +239,7 @@ ordersRouter.post('/orders/:orderId/feedback', async (req: Request, res: Respons
 });
 
 // POST /api/orders/:orderId/return: Initiate customer return merchandise authorization (RMA)
-ordersRouter.post('/orders/:orderId/return', async (req: Request, res: Response, next: NextFunction) => {
+ordersRouter.post('/orders/:orderId/return', demoMutationGuard, async (req: Request, res: Response, next: NextFunction) => {
   try {
     const orderId = String(req.params.orderId);
     const validated = returnSchema.parse(req.body);
