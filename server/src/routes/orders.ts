@@ -74,6 +74,12 @@ const returnSchema = z.object({
   items: z.array(z.string()).optional(),
 });
 
+const statusUpdateSchema = z.object({
+  status: z.enum(['pending', 'confirmed', 'preparing', 'dispatched', 'delivered', 'cancelled']),
+  note: z.string().max(500).optional(),
+  location: z.string().max(200).optional(),
+});
+
 // GET /api/orders/directory or /api/demo-orders: Returns list of verified orders for instant lookup
 const handleGetDirectory = async (req: Request, res: Response, next: NextFunction) => {
   try {
