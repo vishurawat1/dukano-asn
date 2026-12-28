@@ -1,8 +1,17 @@
 # Dukanoo | Enterprise Customer Order Tracking Platform
 
-A production-grade, real-time shipment and order tracking platform built with **React.js**, **Node.js**, **Express.js**, and **PostgreSQL**.
+A portfolio demonstration of a customer order tracking workflow built with **React**, **Node.js**, **Express**, and optional **PostgreSQL** persistence.
 
-Designed to mirror the customer tracking experience of leading e-commerce platforms (e.g. Apple, Amazon, Shopify), with live GPS courier tracking, interactive delivery instructions, commercial tax invoicing, real-time Server-Sent Events (SSE) updates, and a dedicated **Reviewer Sandbox** for frictionless assessment.
+It demonstrates order lookup, shipment milestones, delivery instructions, sample invoicing, Server-Sent Events (SSE), and an interactive reviewer sandbox. Courier movement and delivery records are sample/demo data; this repository is not connected to a real carrier, payment processor, or production order system.
+
+## Demo boundaries and security
+
+- The included customer, courier, shipment, and payment records are synthetic demonstration data.
+- Courier telemetry, proof-of-delivery details, tips, and returns are simulated application workflows, not live carrier or payment integrations.
+- The backend can use PostgreSQL when configured, but it also has an in-memory fallback. In-memory changes are not durable across restarts and are not shared across multiple server instances.
+- State-changing demo endpoints are disabled when `NODE_ENV=production`. For local interactive testing, set `DEMO_MUTATIONS_ENABLED=true` in `server/.env`.
+- The demo mutation endpoints do not implement production staff authentication or authorization. Do not connect them to real customer data or expose them as a production order-management service.
+- Use synthetic data only. Add real authentication, authorization, audit trails, and carrier/payment provider integrations before any production use.
 
 ---
 
