@@ -141,7 +141,7 @@ You can test the application using any of the seeded sample orders below:
 
 ### 1. Clone & Install Dependencies
 ```bash
-git clone https://github.com/your-username/dukanoo.git
+git clone https://github.com/vishurawat1/dukano-asn.git
 cd dukanoo
 
 # Installs root, server, and client dependencies in one command
